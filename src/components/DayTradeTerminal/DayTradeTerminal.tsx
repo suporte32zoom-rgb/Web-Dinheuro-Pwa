@@ -69,16 +69,16 @@ const MARKET_CATEGORIES = [
 ];
 
 const QUICK_TRADING_TICKERS = [
-  { id: "win", ticker: "WIN$", name: "Mini Índice Futuro B3", underlyingId: "ibovespa", defaultPrice: 167540.0, currency: "pts", category: "FUTURES" },
-  { id: "wdo", ticker: "WDO$", name: "Mini Dólar Futuro B3", underlyingId: "usd-brl", defaultPrice: 5459.6, currency: "BRL", category: "FUTURES" },
-  { id: "petr4", ticker: "PETR4", name: "Petrobras PN", underlyingId: "petr4", defaultPrice: 47.28, currency: "BRL", category: "B3" },
-  { id: "vale3", ticker: "VALE3", name: "Vale ON", underlyingId: "vale3", defaultPrice: 62.43, currency: "BRL", category: "B3" },
-  { id: "itub4", ticker: "ITUB4", name: "Itaú Unibanco PN", underlyingId: "itub4", defaultPrice: 39.71, currency: "BRL", category: "B3" },
-  { id: "sp-500", ticker: "S&P 500", name: "S&P 500 Futuro", underlyingId: "sp-500", defaultPrice: 7688.62, currency: "USD", category: "GLOBAL" },
-  { id: "nvda", ticker: "NVDA", name: "NVIDIA Corp", underlyingId: "nvda", defaultPrice: 200.24, currency: "USD", category: "GLOBAL" },
-  { id: "aapl", ticker: "AAPL", name: "Apple Inc", underlyingId: "aapl", defaultPrice: 258.40, currency: "USD", category: "GLOBAL" },
-  { id: "bitcoin", ticker: "BTC", name: "Bitcoin Spot", underlyingId: "bitcoin", defaultPrice: 80112.0, currency: "USD", category: "CRYPTO" },
-  { id: "eth", ticker: "ETH", name: "Ethereum", underlyingId: "eth", defaultPrice: 3120.0, currency: "USD", category: "CRYPTO" },
+  { id: "win", ticker: "WIN$", name: "Mini Índice Futuro B3", underlyingId: "ibovespa", defaultPrice: 173270.86, currency: "pts", category: "FUTURES" },
+  { id: "wdo", ticker: "WDO$", name: "Mini Dólar Futuro B3", underlyingId: "usd-brl", defaultPrice: 5727.1, currency: "BRL", category: "FUTURES" },
+  { id: "petr4", ticker: "PETR4", name: "Petrobras PN", underlyingId: "petr4", defaultPrice: 42.97, currency: "BRL", category: "B3" },
+  { id: "vale3", ticker: "VALE3", name: "Vale ON", underlyingId: "vale3", defaultPrice: 58.41, currency: "BRL", category: "B3" },
+  { id: "itub4", ticker: "ITUB4", name: "Itaú Unibanco PN", underlyingId: "itub4", defaultPrice: 41.57, currency: "BRL", category: "B3" },
+  { id: "sp-500", ticker: "S&P 500", name: "S&P 500 Futuro", underlyingId: "sp-500", defaultPrice: 7182.78, currency: "USD", category: "GLOBAL" },
+  { id: "nvda", ticker: "NVDA", name: "NVIDIA Corp", underlyingId: "nvda", defaultPrice: 149.30, currency: "USD", category: "GLOBAL" },
+  { id: "aapl", ticker: "AAPL", name: "Apple Inc", underlyingId: "aapl", defaultPrice: 355.58, currency: "USD", category: "GLOBAL" },
+  { id: "bitcoin", ticker: "BTC", name: "Bitcoin Spot", underlyingId: "bitcoin", defaultPrice: 60355.0, currency: "USD", category: "CRYPTO" },
+  { id: "eth", ticker: "ETH", name: "Ethereum", underlyingId: "ether", defaultPrice: 1684.61, currency: "USD", category: "CRYPTO" },
 ];
 
 type DeskSubTab = "chart" | "tape" | "dom" | "indicators" | "strategies";
@@ -178,7 +178,7 @@ export const DayTradeTerminal: React.FC<DayTradeTerminalProps> = ({
     // Special Derivativo: WIN$ (Mini Índice B3) - binds to live IBOVESPA
     if (selectedTicker === "WIN$") {
       const ibov = (allAssets || []).find((a) => a.id === "ibovespa" || a.ticker === "IBOV");
-      const price = ibov?.price || 167540;
+      const price = ibov?.price || 173270.86;
       return {
         id: "win",
         ticker: "WIN$",
@@ -215,7 +215,7 @@ export const DayTradeTerminal: React.FC<DayTradeTerminalProps> = ({
     // Special Derivativo: WDO$ (Mini Dólar B3) - binds to live USD/BRL
     if (selectedTicker === "WDO$") {
       const usdBrl = (allAssets || []).find((a) => a.id === "usd-brl" || a.ticker.includes("USD / BRL"));
-      const rawRate = usdBrl?.price || 5.4397;
+      const rawRate = usdBrl?.price || 5.7271;
       const contractPrice = Number((rawRate * 1000).toFixed(1));
       return {
         id: "wdo",
@@ -224,18 +224,18 @@ export const DayTradeTerminal: React.FC<DayTradeTerminalProps> = ({
         category: "América Latina" as const,
         currency: "BRL",
         price: contractPrice,
-        change: Number(((usdBrl?.change || -0.012) * 1000).toFixed(1)),
-        changePercent: usdBrl?.changePercent || -0.22,
+        change: Number(((usdBrl?.change || -0.0939) * 1000).toFixed(1)),
+        changePercent: usdBrl?.changePercent || -1.61,
         exchange: "B3 (Brasil)",
-        sparkline: (usdBrl?.sparkline || [5.45, 5.44, 5.4397]).map((v) => v * 1000),
+        sparkline: (usdBrl?.sparkline || [5.821, 5.76, 5.7271]).map((v) => v * 1000),
         historical: {} as any,
         metrics: {
-          open: Number(((usdBrl?.metrics?.open || 5.45) * 1000).toFixed(1)),
-          high: Number(((usdBrl?.metrics?.high || 5.46) * 1000).toFixed(1)),
-          low: Number(((usdBrl?.metrics?.low || 5.43) * 1000).toFixed(1)),
-          high52w: 5950,
-          low52w: 4850,
-          prevClose: contractPrice - ((usdBrl?.change || -0.012) * 1000),
+          open: Number(((usdBrl?.metrics?.open || 5.821) * 1000).toFixed(1)),
+          high: Number(((usdBrl?.metrics?.high || 5.835) * 1000).toFixed(1)),
+          low: Number(((usdBrl?.metrics?.low || 5.718) * 1000).toFixed(1)),
+          high52w: 6280,
+          low52w: 5150,
+          prevClose: contractPrice - ((usdBrl?.change || -0.0939) * 1000),
           volume: "R$ 22,6 Bi",
         },
         profile: {

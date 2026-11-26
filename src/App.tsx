@@ -22,6 +22,7 @@ import { NavigationTabs } from "./components/NavigationTabs";
 import { SectorFilterBar } from "./components/SectorFilterBar";
 import { DynamicIndicesCarousel } from "./components/DynamicIndicesCarousel";
 import { GlobalEconomyWidget } from "./components/GlobalEconomyWidget";
+import { DailyInsightsSidebar } from "./components/DailyInsightsSidebar";
 import { EconomicCalendarWidget } from "./components/EconomicCalendarWidget";
 import { SectorMarketHeatmap } from "./components/SectorMarketHeatmap";
 import { DEFAULT_UNIFIED_CURRENCIES, economyItemToAsset } from "./services/unifiedCurrencyService";
@@ -689,12 +690,29 @@ export default function App() {
                   onOpenAllAssets={() => setAllAssetsModalOpen(true)}
                 />
 
-                {/* Global Economy & Central Bank Live Indicators */}
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-2">
-                  <GlobalEconomyWidget
-                    onSelectAsset={handleSelectAsset}
-                    liveAssets={liveAssets}
-                  />
+                {/* Global Economy & Desktop-Only Right Sidebar (Matriz Cambial + Insights do Dia) */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-2 flex flex-col lg:flex-row lg:items-start gap-6">
+                  <div className="flex-1 min-w-0 w-full">
+                    <GlobalEconomyWidget
+                      onSelectAsset={handleSelectAsset}
+                      liveAssets={liveAssets}
+                    />
+                  </div>
+                  {(typeof window === "undefined" ||
+                    !window.location.pathname.toLowerCase().startsWith("/noticias")) && (
+                    <DailyInsightsSidebar
+                      liveAssets={liveAssets}
+                      onSelectAsset={handleSelectAsset}
+                      onOpenSimulator={() => {
+                        setSidebarOpen(true);
+                        setTimeout(() => {
+                          document
+                            .getElementById("currency-converter-tool")
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }, 150);
+                      }}
+                    />
+                  )}
                 </div>
 
                 {/* Calendário Econômico & Decisões de Juros (Copom, Fed, BCE, IPCA, Payroll) */}

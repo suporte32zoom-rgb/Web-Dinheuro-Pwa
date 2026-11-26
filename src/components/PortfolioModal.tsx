@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { PortfolioPosition, Asset } from "../types/finance";
 import { formatCurrencyBRL, formatAssetDisplayPrice } from "../utils/formatters";
+import { getCurrentUsdBrlRate, getCurrentEurBrlRate } from "../utils/currencyConversion";
 import {
   Briefcase,
   X,
@@ -63,8 +64,8 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
   });
 
   // Taxas de câmbio para consolidação patrimonial em Reais (BRL)
-  const usdBrlRate = liveAssets.find((a) => a.id === "usd-brl")?.price || 5.41;
-  const eurBrlRate = liveAssets.find((a) => a.id === "eur-brl")?.price || 6.03;
+  const usdBrlRate = liveAssets.find((a) => a.id === "usd-brl")?.price || getCurrentUsdBrlRate();
+  const eurBrlRate = liveAssets.find((a) => a.id === "eur-brl")?.price || getCurrentEurBrlRate();
 
   const totalPortfolioValue = enrichedPositions.reduce((acc, p) => {
     const curr = (p.liveAsset?.currency || "BRL").toUpperCase();
@@ -157,7 +158,7 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
               {formatCurrencyBRL(totalPortfolioValue)}
             </div>
             <div className="text-xs font-mono font-semibold text-[#58a6ff] mt-0.5">
-              ≈ US$ {(totalPortfolioValue / (usdBrlRate || 5.4397)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ≈ US$ {(totalPortfolioValue / usdBrlRate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </div>
           </div>
 
@@ -339,8 +340,8 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                       </div>
                       <div className="text-[10px] font-mono font-semibold text-[#58a6ff]">
                         {posCurrency === "USD"
-                          ? `≈ R$ ${(pos.currentValue * (usdBrlRate || 5.4397)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                          : `≈ US$ ${(pos.currentValue / (usdBrlRate || 5.4397)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          ? `≈ R$ ${(pos.currentValue * usdBrlRate).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                          : `≈ US$ ${(pos.currentValue / usdBrlRate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                       </div>
                       <div
                         className={`text-xs font-mono font-semibold flex items-center justify-end gap-1 ${

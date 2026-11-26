@@ -108,8 +108,36 @@ async function generateContentSafely(options: {
 // REAL-TIME MARKET DATA ROUTES (QUOTES SERVICE)
 // ==========================================
 
-// API: Live Indicators with Gemini Google Search Grounding
+// API: Live Indicators with Gemini Google Search Grounding + Banco Central Selic
 let groundedIndicatorsCache: { timestamp: number; data: any } = { timestamp: 0, data: null };
+let selicCache: { timestamp: number; rate: number } = { timestamp: 0, rate: 13.75 };
+
+async function fetchLiveSelicRate(): Promise<number> {
+  const now = Date.now();
+  if (now - selicCache.timestamp < 3600000 && selicCache.timestamp > 0) {
+    return selicCache.rate;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json", {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const json = await res.json();
+      const val = Number(Array.isArray(json) && json[0]?.valor ? json[0].valor : 0);
+      if (val > 0) {
+        selicCache = { timestamp: now, rate: val };
+        return val;
+      }
+    }
+  } catch {
+    // keep cached/fallback Selic
+  }
+  return selicCache.rate;
+}
 
 app.get("/api/market/grounded-indicators", async (req, res) => {
   try {
@@ -124,21 +152,33 @@ app.get("/api/market/grounded-indicators", async (req, res) => {
       });
     }
 
+    const [quotes, liveSelic] = await Promise.all([
+      quotesService.getQuotes(),
+      fetchLiveSelicRate(),
+    ]);
+
+    const usdBrlPrice = quotes["usd-brl"]?.price || ASSET_REGISTRY["usd-brl"].basePrice;
+    const eurBrlPrice = quotes["eur-brl"]?.price || ASSET_REGISTRY["eur-brl"].basePrice;
+    const ibovPrice = quotes["ibovespa"]?.price || ASSET_REGISTRY["ibovespa"].basePrice;
+    const btcBrlPrice = quotes["btc-brl"]?.price || (quotes["bitcoin"]?.price ? quotes["bitcoin"].price * usdBrlPrice : ASSET_REGISTRY["bitcoin"].basePrice * usdBrlPrice);
+    const sp500Price = quotes["sp-500"]?.price || ASSET_REGISTRY["sp-500"].basePrice;
+
+    const buildLiveFallback = () => ({
+      usdBrl: { name: "Dólar Comercial", ticker: "USD/BRL", price: Number(usdBrlPrice.toFixed(4)), changePercent: quotes["usd-brl"]?.changePercent ?? 0 },
+      eurBrl: { name: "Euro Comercial", ticker: "EUR/BRL", price: Number(eurBrlPrice.toFixed(4)), changePercent: quotes["eur-brl"]?.changePercent ?? 0 },
+      ibov: { name: "Ibovespa", ticker: "IBOV", price: Number(ibovPrice.toFixed(2)), changePercent: quotes["ibovespa"]?.changePercent ?? 0 },
+      selic: { name: "Taxa Selic", ticker: "SELIC", price: liveSelic, unit: "% a.a." },
+      btcBrl: { name: "Bitcoin", ticker: "BTC/BRL", price: Math.round(btcBrlPrice), changePercent: quotes["btc-brl"]?.changePercent ?? quotes["bitcoin"]?.changePercent ?? 0 },
+      sp500: { name: "S&P 500", ticker: "S&P 500", price: Number(sp500Price.toFixed(2)), changePercent: quotes["sp-500"]?.changePercent ?? 0 },
+    });
+
     const ai = getGeminiClient();
     if (!ai || !process.env.GEMINI_API_KEY) {
-      const quotes = await quotesService.getQuotes();
       return res.json({
         success: true,
-        source: "Quotes Engine Fallback",
+        source: "Quotes Engine + BCB",
         timestamp: new Date().toISOString(),
-        indicators: {
-          usdBrl: { name: "Dólar Comercial", ticker: "USD/BRL", price: quotes["usd-brl"]?.price || 5.4397, changePercent: quotes["usd-brl"]?.changePercent || 0.06 },
-          eurBrl: { name: "Euro Comercial", ticker: "EUR/BRL", price: quotes["eur-brl"]?.price || 6.0679, changePercent: quotes["eur-brl"]?.changePercent || 0.04 },
-          ibov: { name: "Ibovespa", ticker: "IBOV", price: quotes["ibovespa"]?.price || 167921.8, changePercent: quotes["ibovespa"]?.changePercent || -0.75 },
-          selic: { name: "Taxa Selic", ticker: "SELIC", price: 10.75, unit: "% a.a." },
-          btcBrl: { name: "Bitcoin", ticker: "BTC/BRL", price: quotes["btc-brl"]?.price || (quotes["bitcoin"]?.price ? quotes["bitcoin"].price * 5.4397 : 448550), changePercent: quotes["bitcoin"]?.changePercent || 1.3 },
-          sp500: { name: "S&P 500", ticker: "S&P 500", price: quotes["sp-500"]?.price || 5860.5, changePercent: quotes["sp-500"]?.changePercent || 0.35 },
-        },
+        indicators: buildLiveFallback(),
       });
     }
 
@@ -152,12 +192,12 @@ app.get("/api/market/grounded-indicators", async (req, res) => {
 
 Retorne estritamente um objeto JSON válido (sem texto antes ou depois) no formato:
 {
-  "usdBrl": { "price": 5.4397, "changePercent": 0.06 },
-  "eurBrl": { "price": 6.0679, "changePercent": 0.04 },
-  "ibov": { "price": 167921.8, "changePercent": -0.75 },
-  "selic": { "price": 10.75, "unit": "% a.a." },
-  "btcBrl": { "price": 448550, "changePercent": 1.3 },
-  "sp500": { "price": 5860.5, "changePercent": 0.35 }
+  "usdBrl": { "price": ${usdBrlPrice.toFixed(4)}, "changePercent": ${(quotes["usd-brl"]?.changePercent ?? 0).toFixed(2)} },
+  "eurBrl": { "price": ${eurBrlPrice.toFixed(4)}, "changePercent": ${(quotes["eur-brl"]?.changePercent ?? 0).toFixed(2)} },
+  "ibov": { "price": ${ibovPrice.toFixed(2)}, "changePercent": ${(quotes["ibovespa"]?.changePercent ?? 0).toFixed(2)} },
+  "selic": { "price": ${liveSelic}, "unit": "% a.a." },
+  "btcBrl": { "price": ${Math.round(btcBrlPrice)}, "changePercent": ${(quotes["bitcoin"]?.changePercent ?? 0).toFixed(2)} },
+  "sp500": { "price": ${sp500Price.toFixed(2)}, "changePercent": ${(quotes["sp-500"]?.changePercent ?? 0).toFixed(2)} }
 }`;
 
     const response = await ai.models.generateContent({
@@ -197,35 +237,30 @@ Retorne estritamente um objeto JSON válido (sem texto antes ou depois) no forma
       });
     }
 
-    // Safe fallback
-    const quotes = await quotesService.getQuotes();
     res.json({
       success: true,
-      source: "Quotes Service Fallback",
+      source: "Quotes Service + BCB",
       timestamp: new Date().toISOString(),
-      indicators: {
-        usdBrl: { price: quotes["usd-brl"]?.price || 5.4397, changePercent: quotes["usd-brl"]?.changePercent || 0.06 },
-        eurBrl: { price: quotes["eur-brl"]?.price || 6.0679, changePercent: quotes["eur-brl"]?.changePercent || 0.04 },
-        ibov: { price: quotes["ibovespa"]?.price || 167921.8, changePercent: quotes["ibovespa"]?.changePercent || -0.75 },
-        selic: { price: 10.75, unit: "% a.a." },
-        btcBrl: { price: quotes["btc-brl"]?.price || (quotes["bitcoin"]?.price ? quotes["bitcoin"].price * 5.4397 : 448550), changePercent: 1.3 },
-        sp500: { price: quotes["sp-500"]?.price || 5860.5, changePercent: 0.35 },
-      },
+      indicators: buildLiveFallback(),
     });
   } catch (error: any) {
     console.error("[Server] Error in /api/market/grounded-indicators:", error);
-    const quotes = await quotesService.getQuotes();
+    const [quotes, liveSelic] = await Promise.all([
+      quotesService.getQuotes(),
+      fetchLiveSelicRate(),
+    ]);
+    const usdBrlPrice = quotes["usd-brl"]?.price || ASSET_REGISTRY["usd-brl"].basePrice;
     res.json({
       success: true,
-      source: "Safe Local Fallback",
+      source: "Safe Live Quotes Fallback",
       timestamp: new Date().toISOString(),
       indicators: {
-        usdBrl: { price: quotes["usd-brl"]?.price || 5.4397, changePercent: 0.06 },
-        eurBrl: { price: quotes["eur-brl"]?.price || 6.0679, changePercent: 0.04 },
-        ibov: { price: quotes["ibovespa"]?.price || 167921.8, changePercent: -0.75 },
-        selic: { price: 10.75, unit: "% a.a." },
-        btcBrl: { price: 448550, changePercent: 1.0 },
-        sp500: { price: 5860.5, changePercent: 0.2 },
+        usdBrl: { price: usdBrlPrice, changePercent: quotes["usd-brl"]?.changePercent ?? 0 },
+        eurBrl: { price: quotes["eur-brl"]?.price || ASSET_REGISTRY["eur-brl"].basePrice, changePercent: quotes["eur-brl"]?.changePercent ?? 0 },
+        ibov: { price: quotes["ibovespa"]?.price || ASSET_REGISTRY["ibovespa"].basePrice, changePercent: quotes["ibovespa"]?.changePercent ?? 0 },
+        selic: { price: liveSelic, unit: "% a.a." },
+        btcBrl: { price: quotes["btc-brl"]?.price || Math.round((quotes["bitcoin"]?.price || ASSET_REGISTRY["bitcoin"].basePrice) * usdBrlPrice), changePercent: quotes["btc-brl"]?.changePercent ?? quotes["bitcoin"]?.changePercent ?? 0 },
+        sp500: { price: quotes["sp-500"]?.price || ASSET_REGISTRY["sp-500"].basePrice, changePercent: quotes["sp-500"]?.changePercent ?? 0 },
       },
     });
   }
@@ -259,184 +294,93 @@ app.get("/api/market/economy", async (req, res) => {
     }
 
     const quotes = await quotesService.getQuotes();
-    const usdBrl = quotes["usd-brl"]?.price || 5.4117;
-    const eurBrl = quotes["eur-brl"]?.price || 6.0354;
-    const gbpBrl = quotes["gbp-brl"]?.price || 7.2145;
-    const jpyBrl = quotes["jpy-brl"]?.price || 0.0349;
-    const btcBrl = quotes["btc-brl"]?.price || (quotes["bitcoin"]?.price ? quotes["bitcoin"].price * usdBrl : 548200);
-    const ethBrl = quotes["eth-brl"]?.price || (quotes["ether"]?.price ? quotes["ether"].price * usdBrl : 17180);
+    const extFx = quotesService.getExtendedFxRates();
+    const ts = String(Math.floor(now / 1000));
+    const created = new Date().toISOString();
+
+    const buildFxEntry = (
+      id: string,
+      code: string,
+      name: string,
+      fallbackBid: number
+    ) => {
+      const q = quotes[id];
+      const fx = extFx[id];
+      const bid = q?.price || fx?.price || fallbackBid;
+      const pctChange = q?.changePercent ?? fx?.changePct ?? 0;
+      const varBid = q?.change ?? (pctChange !== 0 ? bid - bid / (1 + pctChange / 100) : 0);
+      const high = q?.high || fx?.high || Math.max(bid, bid - varBid) * 1.006;
+      const low = q?.low || fx?.low || Math.min(bid, bid - varBid) * 0.994;
+      const decimals = bid < 1 ? 4 : 4;
+      return {
+        code,
+        codein: "BRL",
+        name,
+        high: high.toFixed(decimals),
+        low: low.toFixed(decimals),
+        varBid: varBid.toFixed(5),
+        pctChange: pctChange.toFixed(2),
+        bid: bid.toFixed(decimals),
+        ask: (bid * 1.0003).toFixed(decimals),
+        timestamp: ts,
+        create_date: created,
+      };
+    };
+
+    const usdBrl = quotes["usd-brl"]?.price || ASSET_REGISTRY["usd-brl"].basePrice;
+    const btcQuote = quotes["btc-brl"];
+    const btcBrl = btcQuote?.price || (quotes["bitcoin"]?.price ? quotes["bitcoin"].price * usdBrl : ASSET_REGISTRY["bitcoin"].basePrice * usdBrl);
+    const btcPct = btcQuote?.changePercent ?? quotes["bitcoin"]?.changePercent ?? 0;
+    const btcVar = btcQuote?.change ?? (btcPct !== 0 ? btcBrl - btcBrl / (1 + btcPct / 100) : 0);
+
+    const ethQuote = quotes["eth-brl"];
+    const ethBrl = ethQuote?.price || (quotes["ether"]?.price ? quotes["ether"].price * usdBrl : ASSET_REGISTRY["ether"].basePrice * usdBrl);
+    const ethPct = ethQuote?.changePercent ?? quotes["ether"]?.changePercent ?? 0;
+    const ethVar = ethQuote?.change ?? (ethPct !== 0 ? ethBrl - ethBrl / (1 + ethPct / 100) : 0);
 
     const economyData: Record<string, any> = {
-      USDBRL: {
-        code: "USD",
-        codein: "BRL",
-        name: "Dólar Americano / Real Brasileiro",
-        high: String((usdBrl * 1.008).toFixed(4)),
-        low: String((usdBrl * 0.992).toFixed(4)),
-        varBid: String((quotes["usd-brl"]?.change || 0.021).toFixed(4)),
-        pctChange: String((quotes["usd-brl"]?.changePercent || 0.42).toFixed(2)),
-        bid: String(usdBrl.toFixed(4)),
-        ask: String((usdBrl * 1.0003).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      EURBRL: {
-        code: "EUR",
-        codein: "BRL",
-        name: "Euro / Real Brasileiro",
-        high: String((eurBrl * 1.008).toFixed(4)),
-        low: String((eurBrl * 0.992).toFixed(4)),
-        varBid: String((quotes["eur-brl"]?.change || 0.019).toFixed(4)),
-        pctChange: String((quotes["eur-brl"]?.changePercent || 0.35).toFixed(2)),
-        bid: String(eurBrl.toFixed(4)),
-        ask: String((eurBrl * 1.0003).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      GBPBRL: {
-        code: "GBP",
-        codein: "BRL",
-        name: "Libra Esterlina / Real Brasileiro",
-        high: String((gbpBrl * 1.008).toFixed(4)),
-        low: String((gbpBrl * 0.992).toFixed(4)),
-        varBid: String((quotes["gbp-brl"]?.change || 0.028).toFixed(4)),
-        pctChange: String((quotes["gbp-brl"]?.changePercent || 0.4).toFixed(2)),
-        bid: String(gbpBrl.toFixed(4)),
-        ask: String((gbpBrl * 1.0003).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      JPYBRL: {
-        code: "JPY",
-        codein: "BRL",
-        name: "Iene Japonês / Real Brasileiro",
-        high: String((jpyBrl * 1.01).toFixed(4)),
-        low: String((jpyBrl * 0.99).toFixed(4)),
-        varBid: String((quotes["jpy-brl"]?.change || -0.0001).toFixed(4)),
-        pctChange: String((quotes["jpy-brl"]?.changePercent || -0.28).toFixed(2)),
-        bid: String(jpyBrl.toFixed(4)),
-        ask: String((jpyBrl * 1.005).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      CADBRL: {
-        code: "CAD",
-        codein: "BRL",
-        name: "Dólar Canadense / Real Brasileiro",
-        high: String((usdBrl * 0.725).toFixed(4)),
-        low: String((usdBrl * 0.715).toFixed(4)),
-        varBid: "0.0110",
-        pctChange: "0.28",
-        bid: String((usdBrl * 0.719).toFixed(4)),
-        ask: String((usdBrl * 0.72).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      CHFBRL: {
-        code: "CHF",
-        codein: "BRL",
-        name: "Franco Suíço / Real Brasileiro",
-        high: String((usdBrl * 1.16).toFixed(4)),
-        low: String((usdBrl * 1.145).toFixed(4)),
-        varBid: "0.0160",
-        pctChange: "0.26",
-        bid: String((usdBrl * 1.155).toFixed(4)),
-        ask: String((usdBrl * 1.156).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      AUDBRL: {
-        code: "AUD",
-        codein: "BRL",
-        name: "Dólar Australiano / Real Brasileiro",
-        high: String((usdBrl * 0.658).toFixed(4)),
-        low: String((usdBrl * 0.648).toFixed(4)),
-        varBid: "0.0090",
-        pctChange: "0.25",
-        bid: String((usdBrl * 0.654).toFixed(4)),
-        ask: String((usdBrl * 0.655).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      CNYBRL: {
-        code: "CNY",
-        codein: "BRL",
-        name: "Yuan Chinês / Real Brasileiro",
-        high: String((usdBrl * 0.141).toFixed(4)),
-        low: String((usdBrl * 0.138).toFixed(4)),
-        varBid: "0.0020",
-        pctChange: "0.27",
-        bid: String((usdBrl * 0.14).toFixed(4)),
-        ask: String((usdBrl * 0.1402).toFixed(4)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
+      USDBRL: buildFxEntry("usd-brl", "USD", "Dólar Americano / Real Brasileiro", ASSET_REGISTRY["usd-brl"].basePrice),
+      EURBRL: buildFxEntry("eur-brl", "EUR", "Euro / Real Brasileiro", ASSET_REGISTRY["eur-brl"].basePrice),
+      GBPBRL: buildFxEntry("gbp-brl", "GBP", "Libra Esterlina / Real Brasileiro", ASSET_REGISTRY["gbp-brl"].basePrice),
+      JPYBRL: buildFxEntry("jpy-brl", "JPY", "Iene Japonês / Real Brasileiro", ASSET_REGISTRY["jpy-brl"].basePrice),
+      CADBRL: buildFxEntry("cad-brl", "CAD", "Dólar Canadense / Real Brasileiro", ASSET_REGISTRY["cad-brl"].basePrice),
+      CHFBRL: buildFxEntry("chf-brl", "CHF", "Franco Suíço / Real Brasileiro", ASSET_REGISTRY["chf-brl"].basePrice),
+      AUDBRL: buildFxEntry("aud-brl", "AUD", "Dólar Australiano / Real Brasileiro", ASSET_REGISTRY["aud-brl"].basePrice),
+      CNYBRL: buildFxEntry("cny-brl", "CNY", "Yuan Chinês / Real Brasileiro", ASSET_REGISTRY["cny-brl"].basePrice),
+      ARSBRL: buildFxEntry("ars-brl", "ARS", "Peso Argentino / Real", ASSET_REGISTRY["ars-brl"].basePrice),
+      CLPBRL: buildFxEntry("clp-brl", "CLP", "Peso Chileno / Real", 0.0057),
+      MXNBRL: buildFxEntry("mxn-brl", "MXN", "Peso Mexicano / Real", 0.2930),
       BTCBRL: {
         code: "BTC",
         codein: "BRL",
         name: "Bitcoin em Reais",
-        high: String(Math.round(btcBrl * 1.02)),
-        low: String(Math.round(btcBrl * 0.98)),
-        varBid: "7200",
-        pctChange: String((quotes["btc-brl"]?.changePercent || 1.34).toFixed(2)),
+        high: String(Math.round(btcQuote?.high || btcBrl * 1.02)),
+        low: String(Math.round(btcQuote?.low || btcBrl * 0.98)),
+        varBid: String(Math.round(btcVar)),
+        pctChange: pctFormat(btcPct),
         bid: String(Math.round(btcBrl)),
         ask: String(Math.round(btcBrl * 1.0005)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
+        timestamp: ts,
+        create_date: created,
       },
       ETHBRL: {
         code: "ETH",
         codein: "BRL",
         name: "Ethereum em Reais",
-        high: String(Math.round(ethBrl * 1.02)),
-        low: String(Math.round(ethBrl * 0.98)),
-        varBid: "230",
-        pctChange: String((quotes["eth-brl"]?.changePercent || 1.36).toFixed(2)),
+        high: String(Math.round(ethQuote?.high || ethBrl * 1.02)),
+        low: String(Math.round(ethQuote?.low || ethBrl * 0.98)),
+        varBid: String(Math.round(ethVar)),
+        pctChange: pctFormat(ethPct),
         bid: String(Math.round(ethBrl)),
         ask: String(Math.round(ethBrl * 1.001)),
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      ARSBRL: {
-        code: "ARS",
-        codein: "BRL",
-        name: "Peso Argentino / Real",
-        high: "0.0054",
-        low: "0.0051",
-        varBid: "-0.00005",
-        pctChange: "-0.92",
-        bid: "0.0053",
-        ask: "0.0054",
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      CLPBRL: {
-        code: "CLP",
-        codein: "BRL",
-        name: "Peso Chileno / Real",
-        high: "0.0058",
-        low: "0.0055",
-        varBid: "0.00002",
-        pctChange: "0.35",
-        bid: "0.0056",
-        ask: "0.0057",
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
-      },
-      MXNBRL: {
-        code: "MXN",
-        codein: "BRL",
-        name: "Peso Mexicano / Real",
-        high: "0.2740",
-        low: "0.2660",
-        varBid: "0.0015",
-        pctChange: "0.56",
-        bid: "0.2695",
-        ask: "0.2705",
-        timestamp: String(Math.floor(now / 1000)),
-        create_date: new Date().toISOString(),
+        timestamp: ts,
+        create_date: created,
       },
     };
+
+    function pctFormat(v: number): string {
+      return Number.isFinite(v) ? v.toFixed(2) : "0.00";
+    }
 
     economyCache = { timestamp: now, data: economyData };
     res.json({ success: true, data: economyData });
@@ -462,64 +406,75 @@ const finnhubServerRecommendationCache = new Map<string, { data: any; timestamp:
 const finnhubServerProfileCache = new Map<string, { data: any; timestamp: number }>();
 let finnhubServerCooldownUntil = 0;
 
-function getFallbackFmpQuote(rawSymbol: string): any {
+async function getFallbackFmpQuote(rawSymbol: string): Promise<any> {
   const sym = rawSymbol.trim().toUpperCase();
-  const symbolMap: Record<string, string> = {
-    SPY: "sp-500",
-    QQQ: "nasdaq",
-    DIA: "dow-jones",
-    IWM: "russell-2000",
-    EWZ: "ibovespa",
-    EURUSD: "usd-eur",
-    GCUSD: "ouro-futuro",
-    GLD: "ouro-futuro",
-    USO: "petroleo-brent",
-    AAPL: "aapl",
-    NVDA: "nvda",
-    MSFT: "msft",
-    AMZN: "amzn",
-    GOOGL: "googl",
-    TSLA: "tsla",
-    META: "meta",
-  };
-
-  const id = symbolMap[sym] || sym.toLowerCase();
+  const id = quotesService.resolveSymbolToId(sym);
   const quotes = (quotesService as any).cache?.data || {};
-  const q = quotes[id];
+  let q = quotes[id];
   const reg = ASSET_REGISTRY[id];
 
-  const price = q?.price || reg?.basePrice || 100;
+  // Fetch directly from Yahoo Finance for exact symbol before falling back to registry
+  const yfSym = sym.includes("=") || sym.startsWith("^") || sym.endsWith(".SA") ? sym : reg?.symbol || sym;
+  const yf = await quotesService.fetchYahooQuote(yfSym).catch(() => null);
+  if (yf && yf.price > 0) {
+    const prev = yf.prevClose || yf.price;
+    const chg = yf.price - prev;
+    const chgPct = prev > 0 ? (chg / prev) * 100 : 0;
+    const dec = yf.price < 10 ? 4 : 2;
+    return {
+      symbol: sym,
+      name: q?.name || reg?.name || sym,
+      price: Number(yf.price.toFixed(dec)),
+      changePercentage: Number(chgPct.toFixed(2)),
+      change: Number(chg.toFixed(dec)),
+      dayLow: Number((yf.low || yf.price * 0.99).toFixed(dec)),
+      dayHigh: Number((yf.high || yf.price * 1.01).toFixed(dec)),
+      yearHigh: Number((yf.high52 || yf.price * 1.25).toFixed(2)),
+      yearLow: Number((yf.low52 || yf.price * 0.8).toFixed(2)),
+      marketCap: 0,
+      priceAvg50: Number(yf.price.toFixed(dec)),
+      priceAvg200: Number(yf.price.toFixed(dec)),
+      exchange: reg?.exchange || "NYSE / NASDAQ",
+      volume: yf.volume || 0,
+      open: Number((yf.open || prev).toFixed(dec)),
+      previousClose: Number(prev.toFixed(dec)),
+      timestamp: Math.floor(Date.now() / 1000),
+    };
+  }
+
+  const price = q?.price || reg?.basePrice || 0;
   const change = q?.change || 0;
   const changePercentage = q?.changePercent || 0;
   const open = q?.open || price;
   const high = q?.high || price * 1.01;
   const low = q?.low || price * 0.99;
   const previousClose = q?.price ? q.price - change : price;
+  const dec = price < 10 ? 4 : 2;
 
   return {
     symbol: sym,
     name: q?.name || reg?.name || sym,
-    price: Number(price.toFixed(price < 10 ? 4 : 2)),
+    price: Number(price.toFixed(dec)),
     changePercentage: Number(changePercentage.toFixed(2)),
-    change: Number(change.toFixed(price < 10 ? 4 : 2)),
-    dayLow: Number(low.toFixed(price < 10 ? 4 : 2)),
-    dayHigh: Number(high.toFixed(price < 10 ? 4 : 2)),
+    change: Number(change.toFixed(dec)),
+    dayLow: Number(low.toFixed(dec)),
+    dayHigh: Number(high.toFixed(dec)),
     yearHigh: Number((price * 1.25).toFixed(2)),
     yearLow: Number((price * 0.8).toFixed(2)),
-    marketCap: 2500000000000,
+    marketCap: 0,
     priceAvg50: price,
     priceAvg200: price,
     exchange: reg?.exchange || "NYSE / NASDAQ",
-    volume: 85000000,
-    open: Number(open.toFixed(price < 10 ? 4 : 2)),
-    previousClose: Number(previousClose.toFixed(price < 10 ? 4 : 2)),
+    volume: 0,
+    open: Number(open.toFixed(dec)),
+    previousClose: Number(previousClose.toFixed(dec)),
     timestamp: Math.floor(Date.now() / 1000),
   };
 }
 
-function getFallbackFinnhubQuote(rawSymbol: string): any {
+async function getFallbackFinnhubQuote(rawSymbol: string): Promise<any> {
   const sym = rawSymbol.trim().toUpperCase();
-  const fallback = getFallbackFmpQuote(sym);
+  const fallback = await getFallbackFmpQuote(sym);
   return {
     simbolo: sym,
     precoAtual: fallback.price,
@@ -599,7 +554,7 @@ app.get("/api/finnhub/quote", async (req, res) => {
 
   if (now < finnhubServerCooldownUntil) {
     if (cached) return res.json(cached.data);
-    return res.json(getFallbackFinnhubQuote(rawSymbol));
+    return res.json(await getFallbackFinnhubQuote(rawSymbol));
   }
 
   try {
@@ -617,7 +572,7 @@ app.get("/api/finnhub/quote", async (req, res) => {
 
     if (!data || (data.c === 0 && data.pc === 0 && data.h === 0)) {
       if (cached) return res.json(cached.data);
-      return res.json(getFallbackFinnhubQuote(rawSymbol));
+      return res.json(await getFallbackFinnhubQuote(rawSymbol));
     }
 
     const resultado = {
@@ -634,11 +589,11 @@ app.get("/api/finnhub/quote", async (req, res) => {
     finnhubServerQuoteCache.set(rawSymbol, { data: resultado, timestamp: now });
     res.json(resultado);
   } catch (err: any) {
-    if (err?.status === 429) {
-      finnhubServerCooldownUntil = now + 90000;
+    if (err?.status === 429 || err?.status === 401 || err?.status === 403) {
+      finnhubServerCooldownUntil = now + 300000;
     }
     if (cached) return res.json(cached.data);
-    res.json(getFallbackFinnhubQuote(rawSymbol));
+    res.json(await getFallbackFinnhubQuote(rawSymbol));
   }
 });
 
@@ -1095,7 +1050,7 @@ app.get("/api/fmp/quote", async (req, res) => {
     // If currently in rate limit cooldown, use cached or resilient fallback
     if (now < fmpServerCooldownUntil) {
       if (cached) return res.json(cached.data);
-      const fallbackQuote = getFallbackFmpQuote(symbol);
+      const fallbackQuote = await getFallbackFmpQuote(symbol);
       return res.json(fallbackQuote);
     }
 
@@ -1106,17 +1061,16 @@ app.get("/api/fmp/quote", async (req, res) => {
     const response = await fetch(url, { signal: controller.signal });
     clearTimeout(timeout);
 
-    if (response.status === 429) {
-      fmpServerCooldownUntil = now + 120000; // 2 minutes cooldown
-      console.warn(`[Server] FMP rate limit hit (429) for ${symbol}. Cooldown activated.`);
+    if (response.status === 429 || response.status === 401 || response.status === 402 || response.status === 403) {
+      fmpServerCooldownUntil = now + 300000; // 5 minutes cooldown
       if (cached) return res.json(cached.data);
-      const fallbackQuote = getFallbackFmpQuote(symbol);
+      const fallbackQuote = await getFallbackFmpQuote(symbol);
       return res.json(fallbackQuote);
     }
 
     if (!response.ok) {
       if (cached) return res.json(cached.data);
-      const fallbackQuote = getFallbackFmpQuote(symbol);
+      const fallbackQuote = await getFallbackFmpQuote(symbol);
       return res.json(fallbackQuote);
     }
 
@@ -1127,14 +1081,14 @@ app.get("/api/fmp/quote", async (req, res) => {
       return res.json(quote);
     }
 
-    const fallbackQuote = getFallbackFmpQuote(symbol);
+    const fallbackQuote = await getFallbackFmpQuote(symbol);
     res.json(fallbackQuote);
   } catch (error: any) {
     console.warn(`[Server] Fallback in /api/fmp/quote for ${req.query.symbol}:`, error?.message || error);
     const symbol = String(req.query.symbol || "AAPL").trim().toUpperCase();
     const cached = fmpServerQuoteCache.get(symbol);
     if (cached) return res.json(cached.data);
-    const fallbackQuote = getFallbackFmpQuote(symbol);
+    const fallbackQuote = await getFallbackFmpQuote(symbol);
     res.json(fallbackQuote);
   }
 });
@@ -1548,7 +1502,10 @@ app.get("/api/market/movers", async (_req, res) => {
   try {
     const quotes: Record<string, LiveQuote> = await quotesService.getQuotes();
     const b3List: LiveQuote[] = Object.values(quotes).filter(
-      (q: LiveQuote) => q.category === "América Latina" && q.ticker !== "IBOV" && !q.ticker.includes("Índice")
+      (q: LiveQuote) =>
+        q.category === "América Latina" &&
+        q.currency === "BRL" &&
+        !["ibovespa", "igovernanca", "ibrx-brasil", "sp-latin-america"].includes(q.id)
     );
 
     const sortedByGain = [...b3List].sort((a, b) => b.changePercent - a.changePercent);

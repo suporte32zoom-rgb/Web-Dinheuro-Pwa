@@ -41,8 +41,13 @@ export const FMP_BASE_URL = "https://financialmodelingprep.com/stable";
 
 export const YAHOO_FINANCE_BASE = "https://query1.finance.yahoo.com/v8/finance/chart";
 
-export const CACHE_STORAGE_KEY = "dinheuro_live_quotes_cache";
-export const CACHE_TIMESTAMP_KEY = "dinheuro_quotes_timestamp";
+export const CACHE_STORAGE_KEY = "dinheuro_live_quotes_cache_v2";
+export const CACHE_TIMESTAMP_KEY = "dinheuro_quotes_timestamp_v2";
+
+let awesomeCooldownUntil = 0;
+let finnhubCooldownUntil = 0;
+let fmpCooldownUntil = 0;
+let coingeckoCooldownUntil = 0;
 
 // ============================================================================
 // INTERFACES E TIPAGENS
@@ -127,7 +132,7 @@ export interface AssetMapping {
 
 export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   // --- AMÉRICA LATINA (B3) ---
-  ibovespa: { id: "ibovespa", ticker: "IBOV", name: "Ibovespa Brasil", category: "América Latina", currency: "pts", exchange: "B3 (Brasil)", finnhubSymbol: "EWZ", yahooSymbol: "^BVSP" },
+  ibovespa: { id: "ibovespa", ticker: "IBOV", name: "Ibovespa Brasil", category: "América Latina", currency: "pts", exchange: "B3 (Brasil)", yahooSymbol: "^BVSP" },
   petr4: { id: "petr4", ticker: "PETR4", name: "Petrobras PN", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "PETR4.SA", fmpSymbol: "PBR" },
   vale3: { id: "vale3", ticker: "VALE3", name: "Vale ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "VALE3.SA", fmpSymbol: "VALE" },
   itub4: { id: "itub4", ticker: "ITUB4", name: "Itaú Unibanco PN", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "ITUB4.SA", fmpSymbol: "ITUB" },
@@ -136,26 +141,28 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   wege3: { id: "wege3", ticker: "WEGE3", name: "WEG S.A. ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "WEGE3.SA" },
   b3sa3: { id: "b3sa3", ticker: "B3SA3", name: "B3 S.A. ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "B3SA3.SA" },
   prio3: { id: "prio3", ticker: "PRIO3", name: "PRIO S.A. ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "PRIO3.SA" },
-  embra3: { id: "embra3", ticker: "EMBR3", name: "Embraer ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "EMBR3.SA", fmpSymbol: "ERJ" },
+  embra3: { id: "embra3", ticker: "EMBJ3", name: "Embraer ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "EMBJ3.SA", fmpSymbol: "ERJ" },
   mglu3: { id: "mglu3", ticker: "MGLU3", name: "Magazine Luiza ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "MGLU3.SA" },
   rent3: { id: "rent3", ticker: "RENT3", name: "Localiza Rent a Car ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "RENT3.SA" },
   abev3: { id: "abev3", ticker: "ABEV3", name: "Ambev S.A. ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "ABEV3.SA", fmpSymbol: "ABEV" },
   suzb3: { id: "suzb3", ticker: "SUZB3", name: "Suzano ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "SUZB3.SA", fmpSymbol: "SUZ" },
-  jbss3: { id: "jbss3", ticker: "JBSS3", name: "JBS S.A. ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "JBSS3.SA" },
+  jbss3: { id: "jbss3", ticker: "JBSS32", name: "JBS S.A. BDR", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "JBSS32.SA" },
   totv3: { id: "totv3", ticker: "TOTS3", name: "Totvs ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "TOTS3.SA" },
   sula11: { id: "sula11", ticker: "EQTL3", name: "Equatorial Energia ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "EQTL3.SA" },
-  azulp4: { id: "azulp4", ticker: "AZUL4", name: "Azul Linhas Aéreas PN", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "AZUL4.SA", fmpSymbol: "AZUL" },
+  azulp4: { id: "azulp4", ticker: "AZUL", name: "Azul S.A. (ADR)", category: "América Latina", currency: "USD", exchange: "NYSE", yahooSymbol: "AZUL", fmpSymbol: "AZUL" },
   cmin3: { id: "cmin3", ticker: "CMIN3", name: "CSN Mineração ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "CMIN3.SA" },
   csna3: { id: "csna3", ticker: "CSNA3", name: "Siderúrgica Nacional ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "CSNA3.SA", fmpSymbol: "SID" },
-  crfb3: { id: "crfb3", ticker: "CRFB3", name: "Carrefour Brasil ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "CRFB3.SA" },
-  "sp-latin-america": { id: "sp-latin-america", ticker: "S&P LATAM", name: "S&P Latin America 40", category: "América Latina", currency: "USD", exchange: "S&P Dow Jones", yahooSymbol: "^MXX", finnhubSymbol: "ILF" },
+  crfb3: { id: "crfb3", ticker: "ASAI3", name: "Assaí Atacadista ON", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "ASAI3.SA" },
+  "sp-latin-america": { id: "sp-latin-america", ticker: "S&P/BMV IPC", name: "S&P/BMV IPC (LatAm)", category: "América Latina", currency: "MXN", exchange: "BMV / S&P Dow Jones", yahooSymbol: "^MXX" },
+  igovernanca: { id: "igovernanca", ticker: "GOVE11", name: "Índice de Governança Corporativa (GOVE11)", category: "América Latina", currency: "BRL", exchange: "B3 (Brasil)", yahooSymbol: "GOVE11.SA" },
+  "ibrx-brasil": { id: "ibrx-brasil", ticker: "IBRX50", name: "Índice Brasil 50 (IBrX-50)", category: "América Latina", currency: "pts", exchange: "B3 (Brasil)", yahooSymbol: "^IBX50" },
 
   // --- ESTADOS UNIDOS (Wall Street) ---
-  "sp-500": { id: "sp-500", ticker: "S&P 500", name: "S&P 500 Index", category: "EUA", currency: "USD", exchange: "S&P Indices", yahooSymbol: "^GSPC", finnhubSymbol: "SPY", fmpSymbol: "SPY" },
-  nasdaq: { id: "nasdaq", ticker: "NASDAQ", name: "Nasdaq Composite", category: "EUA", currency: "USD", exchange: "NASDAQ", yahooSymbol: "^IXIC", finnhubSymbol: "QQQ", fmpSymbol: "QQQ" },
-  "dow-jones": { id: "dow-jones", ticker: "DOW JONES", name: "Dow Jones Industrial Average", category: "EUA", currency: "USD", exchange: "NYSE", yahooSymbol: "^DJI", finnhubSymbol: "DIA", fmpSymbol: "DIA" },
-  "russell-2000": { id: "russell-2000", ticker: "RUSSELL", name: "Russell 2000 Small Cap", category: "EUA", currency: "USD", exchange: "Russell", yahooSymbol: "^RUT", finnhubSymbol: "IWM", fmpSymbol: "IWM" },
-  vix: { id: "vix", ticker: "VIX", name: "CBOE Volatility Index", category: "EUA", currency: "USD", exchange: "CBOE", yahooSymbol: "^VIX", finnhubSymbol: "VIXY" },
+  "sp-500": { id: "sp-500", ticker: "S&P 500", name: "S&P 500 Index", category: "EUA", currency: "USD", exchange: "NYSE / NASDAQ", yahooSymbol: "^GSPC" },
+  nasdaq: { id: "nasdaq", ticker: "NASDAQ", name: "Nasdaq Composite", category: "EUA", currency: "USD", exchange: "NASDAQ", yahooSymbol: "^IXIC" },
+  "dow-jones": { id: "dow-jones", ticker: "DOW JONES", name: "Dow Jones Industrial Average", category: "EUA", currency: "USD", exchange: "NYSE", yahooSymbol: "^DJI" },
+  "russell-2000": { id: "russell-2000", ticker: "RUSSELL", name: "Russell 2000 Small Cap", category: "EUA", currency: "USD", exchange: "Russell", yahooSymbol: "^RUT" },
+  vix: { id: "vix", ticker: "VIX", name: "CBOE Volatility Index", category: "EUA", currency: "USD", exchange: "CBOE", yahooSymbol: "^VIX" },
   aapl: { id: "aapl", ticker: "AAPL", name: "Apple Inc.", category: "EUA", currency: "USD", exchange: "NASDAQ", finnhubSymbol: "AAPL", fmpSymbol: "AAPL", yahooSymbol: "AAPL" },
   nvda: { id: "nvda", ticker: "NVDA", name: "NVIDIA Corporation", category: "EUA", currency: "USD", exchange: "NASDAQ", finnhubSymbol: "NVDA", fmpSymbol: "NVDA", yahooSymbol: "NVDA" },
   msft: { id: "msft", ticker: "MSFT", name: "Microsoft Corporation", category: "EUA", currency: "USD", exchange: "NASDAQ", finnhubSymbol: "MSFT", fmpSymbol: "MSFT", yahooSymbol: "MSFT" },
@@ -171,19 +178,19 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   wmt: { id: "wmt", ticker: "WMT", name: "Walmart Inc.", category: "EUA", currency: "USD", exchange: "NYSE", finnhubSymbol: "WMT", fmpSymbol: "WMT", yahooSymbol: "WMT" },
 
   // --- EUROPA ---
-  dax: { id: "dax", ticker: "DAX 40", name: "DAX Performance Index", category: "Europa", currency: "EUR", exchange: "XETRA (Frankfurt)", yahooSymbol: "^GDAXI", finnhubSymbol: "EWG" },
-  "ftse-100": { id: "ftse-100", ticker: "FTSE 100", name: "FTSE 100 Index", category: "Europa", currency: "GBP", exchange: "LSE (Londres)", yahooSymbol: "^FTSE", finnhubSymbol: "EWU" },
-  "cac-40": { id: "cac-40", ticker: "CAC 40", name: "CAC 40 Index", category: "Europa", currency: "EUR", exchange: "Euronext Paris", yahooSymbol: "^FCHI", finnhubSymbol: "FEZ" },
-  "ibex-35": { id: "ibex-35", ticker: "IBEX 35", name: "IBEX 35 Index", category: "Europa", currency: "EUR", exchange: "BME (Madri)", yahooSymbol: "^IBEX", finnhubSymbol: "EWP" },
-  "euro-stoxx-50": { id: "euro-stoxx-50", ticker: "STOXX 50", name: "Euro Stoxx 50", category: "Europa", currency: "EUR", exchange: "Euronext", yahooSymbol: "^STOXX50E", finnhubSymbol: "FEZ" },
+  dax: { id: "dax", ticker: "DAX 40", name: "DAX Performance Index", category: "Europa", currency: "EUR", exchange: "XETRA (Frankfurt)", yahooSymbol: "^GDAXI" },
+  "ftse-100": { id: "ftse-100", ticker: "FTSE 100", name: "FTSE 100 Index", category: "Europa", currency: "GBP", exchange: "LSE (Londres)", yahooSymbol: "^FTSE" },
+  "cac-40": { id: "cac-40", ticker: "CAC 40", name: "CAC 40 Index", category: "Europa", currency: "EUR", exchange: "Euronext Paris", yahooSymbol: "^FCHI" },
+  "ibex-35": { id: "ibex-35", ticker: "IBEX 35", name: "IBEX 35 Index", category: "Europa", currency: "EUR", exchange: "BME (Madri)", yahooSymbol: "^IBEX" },
+  "euro-stoxx-50": { id: "euro-stoxx-50", ticker: "STOXX 50", name: "Euro Stoxx 50", category: "Europa", currency: "EUR", exchange: "Euronext", yahooSymbol: "^STOXX50E" },
 
   // --- ÁSIA ---
-  "nikkei-225": { id: "nikkei-225", ticker: "NIKKEI 225", name: "Nikkei 225 Index", category: "Ásia", currency: "JPY", exchange: "TSE (Tóquio)", yahooSymbol: "^N225", finnhubSymbol: "EWJ" },
-  "sse-composite": { id: "sse-composite", ticker: "SSE COMP", name: "Shanghai Composite Index", category: "Ásia", currency: "CNY", exchange: "SSE (Xangai)", yahooSymbol: "000001.SS", finnhubSymbol: "MCHI" },
-  "hang-seng": { id: "hang-seng", ticker: "HANG SENG", name: "Hang Seng Index", category: "Ásia", currency: "HKD", exchange: "HKEX (Hong Kong)", yahooSymbol: "^HSI", finnhubSymbol: "FXI" },
-  "bse-sensex": { id: "bse-sensex", ticker: "SENSEX", name: "BSE Sensex 30", category: "Ásia", currency: "INR", exchange: "BSE (Índia)", yahooSymbol: "^BSESN", finnhubSymbol: "INDA" },
-  "nifty-50": { id: "nifty-50", ticker: "NIFTY 50", name: "Nifty 50 Index", category: "Ásia", currency: "INR", exchange: "NSE (Índia)", yahooSymbol: "^NSEI", finnhubSymbol: "INDY" },
-  kospi: { id: "kospi", ticker: "KOSPI", name: "Korea Composite Stock Price Index", category: "Ásia", currency: "KRW", exchange: "KRX (Seul)", yahooSymbol: "^KS11", finnhubSymbol: "EWY" },
+  "nikkei-225": { id: "nikkei-225", ticker: "NIKKEI 225", name: "Nikkei 225 Index", category: "Ásia", currency: "JPY", exchange: "TSE (Tóquio)", yahooSymbol: "^N225" },
+  "sse-composite": { id: "sse-composite", ticker: "SSE COMP", name: "Shanghai Composite Index", category: "Ásia", currency: "CNY", exchange: "SSE (Xangai)", yahooSymbol: "000001.SS" },
+  "hang-seng": { id: "hang-seng", ticker: "HANG SENG", name: "Hang Seng Index", category: "Ásia", currency: "HKD", exchange: "HKEX (Hong Kong)", yahooSymbol: "^HSI" },
+  "bse-sensex": { id: "bse-sensex", ticker: "SENSEX", name: "BSE Sensex 30", category: "Ásia", currency: "INR", exchange: "BSE (Índia)", yahooSymbol: "^BSESN" },
+  "nifty-50": { id: "nifty-50", ticker: "NIFTY 50", name: "Nifty 50 Index", category: "Ásia", currency: "INR", exchange: "NSE (Índia)", yahooSymbol: "^NSEI" },
+  kospi: { id: "kospi", ticker: "KOSPI", name: "Korea Composite Stock Price Index", category: "Ásia", currency: "KRW", exchange: "KRX (Seul)", yahooSymbol: "^KS11" },
 
   // --- MOEDAS E CÂMBIO ---
   "usd-brl": { id: "usd-brl", ticker: "USD / BRL", name: "Dólar Comercial", category: "Moedas", currency: "BRL", exchange: "Mercado Interbancário", awesomePair: "USD-BRL", yahooSymbol: "BRL=X" },
@@ -195,13 +202,13 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   "aud-brl": { id: "aud-brl", ticker: "AUD / BRL", name: "Dólar Australiano / Real", category: "Moedas", currency: "BRL", exchange: "Mercado Interbancário", awesomePair: "AUD-BRL", yahooSymbol: "AUDBRL=X" },
   "cny-brl": { id: "cny-brl", ticker: "CNY / BRL", name: "Yuan Chinês / Real", category: "Moedas", currency: "BRL", exchange: "Mercado Interbancário", awesomePair: "CNY-BRL", yahooSymbol: "CNYBRL=X" },
   "ars-brl": { id: "ars-brl", ticker: "ARS / BRL", name: "Peso Argentino / Real", category: "Moedas", currency: "BRL", exchange: "Mercado Interbancário", awesomePair: "ARS-BRL", yahooSymbol: "ARSBRL=X" },
-  "usd-eur": { id: "usd-eur", ticker: "EUR / USD", name: "Euro vs Dólar", category: "Moedas", currency: "USD", exchange: "Forex Global", awesomePair: "EUR-USD", yahooSymbol: "EUR=X" },
+  "usd-eur": { id: "usd-eur", ticker: "USD / EUR", name: "Dólar / Euro", category: "Moedas", currency: "EUR", exchange: "Forex Global", awesomePair: "USD-EUR", yahooSymbol: "EUR=X" },
   "usd-jpy": { id: "usd-jpy", ticker: "USD / JPY", name: "Dólar / Iene", category: "Moedas", currency: "JPY", exchange: "Forex Global", awesomePair: "USD-JPY", yahooSymbol: "JPY=X" },
 
   // --- CRIPTOMOEDAS ---
-  bitcoin: { id: "bitcoin", ticker: "BTC", name: "Bitcoin", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "BTC-BRL", yahooSymbol: "BTC-USD", finnhubSymbol: "BINANCE:BTCUSDT" },
-  ether: { id: "ether", ticker: "ETH", name: "Ethereum", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "ETH-BRL", yahooSymbol: "ETH-USD", finnhubSymbol: "BINANCE:ETHUSDT" },
-  solana: { id: "solana", ticker: "SOL", name: "Solana", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", yahooSymbol: "SOL-USD", finnhubSymbol: "BINANCE:SOLUSDT" },
+  bitcoin: { id: "bitcoin", ticker: "BTC", name: "Bitcoin", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "BTC-BRL", yahooSymbol: "BTC-USD" },
+  ether: { id: "ether", ticker: "ETH", name: "Ethereum", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "ETH-BRL", yahooSymbol: "ETH-USD" },
+  solana: { id: "solana", ticker: "SOL", name: "Solana", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", yahooSymbol: "SOL-USD" },
   bnb: { id: "bnb", ticker: "BNB", name: "BNB (Binance Coin)", category: "Criptomoedas", currency: "USD", exchange: "Binance Chain", yahooSymbol: "BNB-USD" },
   xrp: { id: "xrp", ticker: "XRP", name: "Ripple XRP", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "XRP-BRL", yahooSymbol: "XRP-USD" },
   dogecoin: { id: "dogecoin", ticker: "DOGE", name: "Dogecoin", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", awesomePair: "DOGE-BRL", yahooSymbol: "DOGE-USD" },
@@ -210,16 +217,16 @@ export const ASSET_MAPPINGS: Record<string, AssetMapping> = {
   link: { id: "link", ticker: "LINK", name: "Chainlink", category: "Criptomoedas", currency: "USD", exchange: "Cripto 24/7", yahooSymbol: "LINK-USD" },
 
   // --- COMMODITIES & FUTUROS ---
-  "petroleo-brent": { id: "petroleo-brent", ticker: "BRENT", name: "Petróleo Brent Futuro", category: "Contratos futuros", currency: "USD", exchange: "ICE Futures Europe", yahooSymbol: "BZ=F", finnhubSymbol: "USO" },
-  "petroleo-wti": { id: "petroleo-wti", ticker: "WTI", name: "Petróleo WTI Futuro", category: "Contratos futuros", currency: "USD", exchange: "NYMEX", yahooSymbol: "CL=F", finnhubSymbol: "USO" },
-  "ouro-futuro": { id: "ouro-futuro", ticker: "OURO", name: "Ouro Futuro (Gold COMEX)", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "GC=F", finnhubSymbol: "GLD" },
-  prata: { id: "prata", ticker: "PRATA", name: "Prata Futura (Silver COMEX)", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "SI=F", finnhubSymbol: "SLV" },
-  "soja-futuro": { id: "soja-futuro", ticker: "SOJA", name: "Soja Grão Futuro", category: "Contratos futuros", currency: "USD", exchange: "CBOT (Chicago)", yahooSymbol: "ZS=F", finnhubSymbol: "SOYB" },
-  "gas-natural": { id: "gas-natural", ticker: "GÁS NAT", name: "Gás Natural Henry Hub", category: "Contratos futuros", currency: "USD", exchange: "NYMEX", yahooSymbol: "NG=F", finnhubSymbol: "UNG" },
+  "petroleo-brent": { id: "petroleo-brent", ticker: "BRENT", name: "Petróleo Brent Futuro", category: "Contratos futuros", currency: "USD", exchange: "ICE Futures Europe", yahooSymbol: "BZ=F" },
+  "petroleo-wti": { id: "petroleo-wti", ticker: "WTI", name: "Petróleo WTI Futuro", category: "Contratos futuros", currency: "USD", exchange: "NYMEX", yahooSymbol: "CL=F" },
+  "ouro-futuro": { id: "ouro-futuro", ticker: "OURO", name: "Ouro Futuro (Gold COMEX)", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "GC=F" },
+  prata: { id: "prata", ticker: "PRATA", name: "Prata Futura (Silver COMEX)", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "SI=F" },
+  "soja-futuro": { id: "soja-futuro", ticker: "SOJA", name: "Soja Grão Futuro", category: "Contratos futuros", currency: "USD", exchange: "CBOT (Chicago)", yahooSymbol: "ZS=F" },
+  "gas-natural": { id: "gas-natural", ticker: "GÁS NAT", name: "Gás Natural Henry Hub", category: "Contratos futuros", currency: "USD", exchange: "NYMEX", yahooSymbol: "NG=F" },
   "cafe-futuro": { id: "cafe-futuro", ticker: "CAFÉ", name: "Café Arábica Futuro", category: "Contratos futuros", currency: "USD", exchange: "ICE Futures US", yahooSymbol: "KC=F" },
   "milho-futuro": { id: "milho-futuro", ticker: "MILHO", name: "Milho Grão Futuro", category: "Contratos futuros", currency: "USD", exchange: "CBOT (Chicago)", yahooSymbol: "ZC=F" },
-  "cobre-futuro": { id: "cobre-futuro", ticker: "COBRE", name: "Cobre Futuro High Grade", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "HG=F", finnhubSymbol: "CPER" },
-  "sp-500-futuros": { id: "sp-500-futuros", ticker: "S&P FUT", name: "S&P 500 E-mini Futuros", category: "Contratos futuros", currency: "USD", exchange: "CME Group", yahooSymbol: "ES=F", finnhubSymbol: "SPY" },
+  "cobre-futuro": { id: "cobre-futuro", ticker: "COBRE", name: "Cobre Futuro High Grade", category: "Contratos futuros", currency: "USD", exchange: "COMEX (NYMEX)", yahooSymbol: "HG=F" },
+  "sp-500-futuros": { id: "sp-500-futuros", ticker: "S&P FUT", name: "S&P 500 E-mini Futuros", category: "Contratos futuros", currency: "USD", exchange: "CME Group", yahooSymbol: "ES=F" },
 };
 
 // ============================================================================
@@ -265,6 +272,11 @@ export interface AwesomeApiQuoteEntry {
 }
 
 export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApiQuoteEntry>> {
+  const now = Date.now();
+  if (now < awesomeCooldownUntil) {
+    return await fetchLiveCurrenciesFailover();
+  }
+
   const pairs = [
     "USD-BRL",
     "EUR-BRL",
@@ -275,7 +287,8 @@ export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApi
     "AUD-BRL",
     "CNY-BRL",
     "ARS-BRL",
-    "EUR-USD",
+    "USD-EUR",
+    "USD-JPY",
     "BTC-BRL",
     "ETH-BRL",
     "XRP-BRL",
@@ -283,13 +296,13 @@ export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApi
   ].join(",");
 
   const cleanBase = AWESOME_API_BASE.replace(/\/+$/, "");
-  const url = `${cleanBase}/last/${pairs}?t=${Date.now()}`;
+  const url = `${cleanBase}/last/${pairs}?t=${now}`;
 
-  const data = await fetchWithTimeout<Record<string, any>>(url, { "Cache-Control": "no-cache" }, 3500);
+  const data = await fetchWithTimeout<Record<string, any>>(url, { "Cache-Control": "no-cache" }, 3000);
   const result: Record<string, AwesomeApiQuoteEntry> = {};
 
-  // Se a AwesomeAPI estiver com cota esgotada (429) ou inacessível no GitHub Pages, aciona failover instantâneo
   if (!data || typeof data !== "object" || data.status === 429 || data.code === "QuotaExceeded") {
+    awesomeCooldownUntil = now + 300000;
     return await fetchLiveCurrenciesFailover();
   }
 
@@ -303,7 +316,8 @@ export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApi
     AUDBRL: "aud-brl",
     CNYBRL: "cny-brl",
     ARSBRL: "ars-brl",
-    EURUSD: "usd-eur",
+    USDEUR: "usd-eur",
+    USDJPY: "usd-jpy",
     BTCBRL: "btc-brl",
     ETHBRL: "eth-brl",
     XRPBRL: "xrp",
@@ -334,16 +348,14 @@ export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApi
     }
   }
 
-  // Atualiza taxas globais de conversão do sistema
   if (result["usd-brl"]?.price) {
     setGlobalExchangeRates({
       usdBrl: result["usd-brl"].price,
-      eurBrl: result["eur-brl"]?.price || result["usd-brl"].price * 1.11,
-      gbpBrl: result["gbp-brl"]?.price || result["usd-brl"].price * 1.34,
+      eurBrl: result["eur-brl"]?.price || result["usd-brl"].price * 1.097,
+      gbpBrl: result["gbp-brl"]?.price || result["usd-brl"].price * 1.31,
     });
   }
 
-  // Se nenhum resultado válido veio, aciona failover
   if (Object.keys(result).length === 0) {
     return await fetchLiveCurrenciesFailover();
   }
@@ -352,82 +364,155 @@ export async function fetchAwesomeApiQuotes(): Promise<Record<string, AwesomeApi
 }
 
 /**
- * Failover em tempo real via Open Exchange Rates, HG Brasil Finance e Coinbase
- * Garante que no GitHub Pages o câmbio e cripto nunca fiquem congelados ou vazios
+ * Failover em tempo real via Open Exchange Rates, Frankfurter (BCE), CoinGecko e Kraken
+ * Funciona diretamente no browser em deploy estático (GitHub Pages) com CORS liberado
  */
 export async function fetchLiveCurrenciesFailover(): Promise<Record<string, AwesomeApiQuoteEntry>> {
   const result: Record<string, AwesomeApiQuoteEntry> = {};
 
   try {
-    const [openEr, hgData, btcSpot, ethSpot, solSpot, xrpSpot, dogeSpot] = await Promise.allSettled([
-      fetchWithTimeout<any>(`https://open.er-api.com/v6/latest/USD?t=${Date.now()}`, {}, 3000),
-      fetchWithTimeout<any>(`https://api.hgbrasil.com/finance?format=json&t=${Date.now()}`, {}, 3000),
-      fetchWithTimeout<any>("https://api.coinbase.com/v2/prices/BTC-USD/spot", {}, 2500),
-      fetchWithTimeout<any>("https://api.coinbase.com/v2/prices/ETH-USD/spot", {}, 2500),
-      fetchWithTimeout<any>("https://api.coinbase.com/v2/prices/SOL-USD/spot", {}, 2500),
-      fetchWithTimeout<any>("https://api.coinbase.com/v2/prices/XRP-USD/spot", {}, 2500),
-      fetchWithTimeout<any>("https://api.coinbase.com/v2/prices/DOGE-USD/spot", {}, 2500),
+    const now = Date.now();
+    const endDate = new Date().toISOString().slice(0, 10);
+    const startDate = new Date(now - 5 * 86400000).toISOString().slice(0, 10);
+
+    const [openEr, frankRes, cgRes, krakenRes] = await Promise.allSettled([
+      fetchWithTimeout<any>(`https://open.er-api.com/v6/latest/USD?t=${now}`, {}, 3500),
+      fetchWithTimeout<any>(`https://api.frankfurter.dev/v1/${startDate}..${endDate}?base=USD&symbols=BRL,EUR,GBP,JPY,CHF,CAD,AUD,CNY,MXN`, {}, 3500),
+      now >= coingeckoCooldownUntil
+        ? fetchWithTimeout<any>("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin,ripple,dogecoin,cardano,avalanche-2,chainlink&vs_currencies=usd,brl&include_24hr_change=true", {}, 3500)
+        : Promise.resolve(null),
+      fetchWithTimeout<any>("https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,XRPUSD,ADAUSD,AVAXUSD,LINKUSD,DOGEUSD", {}, 3500),
     ]);
 
     const openErRates = openEr.status === "fulfilled" && openEr.value?.rates ? openEr.value.rates : null;
-    const hgCurrencies = hgData.status === "fulfilled" && hgData.value?.results?.currencies ? hgData.value.results.currencies : null;
+    const frankRaw = frankRes.status === "fulfilled" ? frankRes.value : null;
 
-    const usdBrl = Number(hgCurrencies?.USD?.buy || openErRates?.BRL || 5.5944);
-    const usdVar = Number(hgCurrencies?.USD?.variation || 0.15);
-
-    const eurBrl = Number(hgCurrencies?.EUR?.buy || (openErRates?.EUR ? usdBrl / openErRates.EUR : 6.2394));
-    const eurVar = Number(hgCurrencies?.EUR?.variation || 0.12);
-
-    const gbpBrl = Number(hgCurrencies?.GBP?.buy || (openErRates?.GBP ? usdBrl / openErRates.GBP : 7.4535));
-    const gbpVar = Number(hgCurrencies?.GBP?.variation || 0.10);
-
-    const jpyBrl = Number(openErRates?.JPY ? usdBrl / openErRates.JPY : 0.036);
-    const chfBrl = Number(openErRates?.CHF ? usdBrl / openErRates.CHF : 6.42);
-    const cadBrl = Number(hgCurrencies?.CAD?.buy || (openErRates?.CAD ? usdBrl / openErRates.CAD : 3.98));
-    const audBrl = Number(openErRates?.AUD ? usdBrl / openErRates.AUD : 3.65);
-    const cnyBrl = Number(openErRates?.CNY ? usdBrl / openErRates.CNY : 0.78);
-    const arsBrl = Number(hgCurrencies?.ARS?.buy || (openErRates?.ARS ? usdBrl / openErRates.ARS : 0.0034));
-    const eurUsd = Number(openErRates?.EUR ? 1 / openErRates.EUR : 1.115);
-
-    result["usd-brl"] = { price: usdBrl, change: (usdBrl * usdVar) / 100, changePercent: usdVar, open: usdBrl / (1 + usdVar / 100), high: usdBrl * 1.008, low: usdBrl * 0.992 };
-    result["eur-brl"] = { price: eurBrl, change: (eurBrl * eurVar) / 100, changePercent: eurVar, open: eurBrl / (1 + eurVar / 100), high: eurBrl * 1.008, low: eurBrl * 0.992 };
-    result["gbp-brl"] = { price: gbpBrl, change: (gbpBrl * gbpVar) / 100, changePercent: gbpVar, open: gbpBrl / (1 + gbpVar / 100), high: gbpBrl * 1.008, low: gbpBrl * 0.992 };
-    result["jpy-brl"] = { price: jpyBrl, change: 0, changePercent: 0.05, open: jpyBrl, high: jpyBrl * 1.01, low: jpyBrl * 0.99 };
-    result["chf-brl"] = { price: chfBrl, change: 0, changePercent: -0.08, open: chfBrl, high: chfBrl * 1.008, low: chfBrl * 0.992 };
-    result["cad-brl"] = { price: cadBrl, change: 0, changePercent: 0.12, open: cadBrl, high: cadBrl * 1.008, low: cadBrl * 0.992 };
-    result["aud-brl"] = { price: audBrl, change: 0, changePercent: 0.18, open: audBrl, high: audBrl * 1.008, low: audBrl * 0.992 };
-    result["cny-brl"] = { price: cnyBrl, change: 0, changePercent: 0.04, open: cnyBrl, high: cnyBrl * 1.008, low: cnyBrl * 0.992 };
-    result["ars-brl"] = { price: arsBrl, change: 0, changePercent: -0.45, open: arsBrl, high: arsBrl * 1.01, low: arsBrl * 0.99 };
-    result["usd-eur"] = { price: eurUsd, change: 0, changePercent: -0.05, open: eurUsd, high: eurUsd * 1.005, low: eurUsd * 0.995 };
-
-    setGlobalExchangeRates({ usdBrl, eurBrl, gbpBrl });
-
-    // Criptomoedas ao vivo via Coinbase
-    const btcUsd = btcSpot.status === "fulfilled" && btcSpot.value?.data?.amount ? Number(btcSpot.value.data.amount) : 0;
-    const ethUsd = ethSpot.status === "fulfilled" && ethSpot.value?.data?.amount ? Number(ethSpot.value.data.amount) : 0;
-    const solUsd = solSpot.status === "fulfilled" && solSpot.value?.data?.amount ? Number(solSpot.value.data.amount) : 0;
-    const xrpUsd = xrpSpot.status === "fulfilled" && xrpSpot.value?.data?.amount ? Number(xrpSpot.value.data.amount) : 0;
-    const dogeUsd = dogeSpot.status === "fulfilled" && dogeSpot.value?.data?.amount ? Number(dogeSpot.value.data.amount) : 0;
-
-    if (btcUsd > 0) {
-      const btcBrl = btcUsd * usdBrl;
-      result["btc-brl"] = { price: btcBrl, change: btcBrl * 0.012, changePercent: 1.2, open: btcBrl * 0.988, high: btcBrl * 1.02, low: btcBrl * 0.98 };
+    let frankLatest: Record<string, number> | null = null;
+    let frankPrev: Record<string, number> | null = null;
+    if (frankRaw?.rates && typeof frankRaw.rates === "object") {
+      const dates = Object.keys(frankRaw.rates).sort();
+      if (dates.length >= 1) frankLatest = frankRaw.rates[dates[dates.length - 1]];
+      if (dates.length >= 2) frankPrev = frankRaw.rates[dates[dates.length - 2]];
     }
-    if (ethUsd > 0) {
-      const ethBrl = ethUsd * usdBrl;
-      result["eth-brl"] = { price: ethBrl, change: ethBrl * 0.015, changePercent: 1.5, open: ethBrl * 0.985, high: ethBrl * 1.02, low: ethBrl * 0.98 };
-    }
-    if (xrpUsd > 0) {
-      result["xrp"] = { price: xrpUsd, change: xrpUsd * 0.008, changePercent: 0.8, open: xrpUsd * 0.992, high: xrpUsd * 1.02, low: xrpUsd * 0.98 };
-    }
-    if (dogeUsd > 0) {
-      result["dogecoin"] = { price: dogeUsd, change: dogeUsd * 0.005, changePercent: 0.5, open: dogeUsd * 0.995, high: dogeUsd * 1.02, low: dogeUsd * 0.98 };
-    }
-    if (solUsd > 0) {
-      result["solana"] = { price: solUsd, change: solUsd * 0.014, changePercent: 1.4, open: solUsd * 0.986, high: solUsd * 1.02, low: solUsd * 0.98 };
+
+    const usdBrl = Number(openErRates?.BRL || frankLatest?.BRL || 5.7271);
+    const usdPct = frankLatest?.BRL && frankPrev?.BRL ? ((frankLatest.BRL - frankPrev.BRL) / frankPrev.BRL) * 100 : 0;
+    const usdOpen = usdPct !== 0 ? usdBrl / (1 + usdPct / 100) : usdBrl;
+
+    result["usd-brl"] = {
+      price: usdBrl,
+      change: usdBrl - usdOpen,
+      changePercent: Number(usdPct.toFixed(2)),
+      open: usdOpen,
+      high: Math.max(usdBrl, usdOpen) * 1.006,
+      low: Math.min(usdBrl, usdOpen) * 0.994,
+    };
+
+    const crossEntry = (code: string, fallbackPrice: number): AwesomeApiQuoteEntry => {
+      const price =
+        (openErRates?.[code] ? usdBrl / openErRates[code] : 0) ||
+        (frankLatest?.[code] && frankLatest?.BRL ? frankLatest.BRL / frankLatest[code] : fallbackPrice);
+      let pct = 0;
+      if (frankLatest?.[code] && frankPrev?.[code] && frankLatest?.BRL && frankPrev?.BRL) {
+        const cur = frankLatest.BRL / frankLatest[code];
+        const prv = frankPrev.BRL / frankPrev[code];
+        pct = prv > 0 ? ((cur - prv) / prv) * 100 : 0;
+      }
+      const open = pct !== 0 ? price / (1 + pct / 100) : price;
+      return {
+        price,
+        change: price - open,
+        changePercent: Number(pct.toFixed(2)),
+        open,
+        high: Math.max(price, open) * 1.006,
+        low: Math.min(price, open) * 0.994,
+      };
+    };
+
+    result["eur-brl"] = crossEntry("EUR", 6.2842);
+    result["gbp-brl"] = crossEntry("GBP", 7.5062);
+    result["jpy-brl"] = crossEntry("JPY", 0.0358);
+    result["chf-brl"] = crossEntry("CHF", 6.8631);
+    result["cad-brl"] = crossEntry("CAD", 4.0195);
+    result["aud-brl"] = crossEntry("AUD", 3.7982);
+    result["cny-brl"] = crossEntry("CNY", 0.8594);
+    result["ars-brl"] = crossEntry("ARS", 0.0033);
+
+    const usdEur = Number(openErRates?.EUR || frankLatest?.EUR || 0.9111);
+    const usdEurPct = frankLatest?.EUR && frankPrev?.EUR ? ((frankLatest.EUR - frankPrev.EUR) / frankPrev.EUR) * 100 : 0;
+    const usdEurOpen = usdEurPct !== 0 ? usdEur / (1 + usdEurPct / 100) : usdEur;
+    result["usd-eur"] = { price: usdEur, change: usdEur - usdEurOpen, changePercent: Number(usdEurPct.toFixed(2)), open: usdEurOpen, high: usdEur * 1.004, low: usdEur * 0.996 };
+
+    const usdJpy = Number(openErRates?.JPY || frankLatest?.JPY || 159.28);
+    const usdJpyPct = frankLatest?.JPY && frankPrev?.JPY ? ((frankLatest.JPY - frankPrev.JPY) / frankPrev.JPY) * 100 : 0;
+    const usdJpyOpen = usdJpyPct !== 0 ? usdJpy / (1 + usdJpyPct / 100) : usdJpy;
+    result["usd-jpy"] = { price: usdJpy, change: usdJpy - usdJpyOpen, changePercent: Number(usdJpyPct.toFixed(2)), open: usdJpyOpen, high: usdJpy * 1.005, low: usdJpy * 0.995 };
+
+    setGlobalExchangeRates({
+      usdBrl,
+      eurBrl: result["eur-brl"].price,
+      gbpBrl: result["gbp-brl"].price,
+    });
+
+    // Todas as 9 Criptomoedas em USD (e BRL para BTC/ETH) via CoinGecko -> fallback Kraken
+    const cg = cgRes.status === "fulfilled" ? cgRes.value : null;
+    if (cg && cg.bitcoin?.usd > 0) {
+      const mapCrypto = (id: string, cgKey: string) => {
+        const entry = cg[cgKey];
+        if (!entry?.usd) return;
+        const p = Number(entry.usd);
+        const pct = Number(entry.usd_24h_change || 0);
+        const o = pct !== 0 ? p / (1 + pct / 100) : p;
+        result[id] = { price: p, change: p - o, changePercent: Number(pct.toFixed(2)), open: o, high: Math.max(p, o) * 1.02, low: Math.min(p, o) * 0.98 };
+      };
+      mapCrypto("bitcoin", "bitcoin");
+      mapCrypto("ether", "ethereum");
+      mapCrypto("solana", "solana");
+      mapCrypto("bnb", "binancecoin");
+      mapCrypto("xrp", "ripple");
+      mapCrypto("dogecoin", "dogecoin");
+      mapCrypto("ada", "cardano");
+      mapCrypto("avax", "avalanche-2");
+      mapCrypto("link", "chainlink");
+
+      if (cg.bitcoin?.brl > 0) {
+        const btcB = Number(cg.bitcoin.brl);
+        const pctB = Number(cg.bitcoin.brl_24h_change ?? cg.bitcoin.usd_24h_change ?? 0);
+        const oB = pctB !== 0 ? btcB / (1 + pctB / 100) : btcB;
+        result["btc-brl"] = { price: btcB, change: btcB - oB, changePercent: Number(pctB.toFixed(2)), open: oB, high: btcB * 1.02, low: btcB * 0.98 };
+      }
+      if (cg.ethereum?.brl > 0) {
+        const ethB = Number(cg.ethereum.brl);
+        const pctE = Number(cg.ethereum.brl_24h_change ?? cg.ethereum.usd_24h_change ?? 0);
+        const oE = pctE !== 0 ? ethB / (1 + pctE / 100) : ethB;
+        result["eth-brl"] = { price: ethB, change: ethB - oE, changePercent: Number(pctE.toFixed(2)), open: oE, high: ethB * 1.02, low: ethB * 0.98 };
+      }
+    } else {
+      coingeckoCooldownUntil = now + 90000;
+      const kJson = krakenRes.status === "fulfilled" ? krakenRes.value : null;
+      const kr = kJson?.result || {};
+      const parseK = (id: string, keys: string[]) => {
+        for (const k of keys) {
+          if (kr[k]?.c?.[0]) {
+            const p = Number(kr[k].c[0]);
+            const o = Number(kr[k].o || p);
+            const pct = o > 0 ? ((p - o) / o) * 100 : 0;
+            result[id] = { price: p, change: p - o, changePercent: Number(pct.toFixed(2)), open: o, high: Math.max(p, o) * 1.02, low: Math.min(p, o) * 0.98 };
+            return;
+          }
+        }
+      };
+      parseK("bitcoin", ["XXBTZUSD", "XBTUSD"]);
+      parseK("ether", ["XETHZUSD", "ETHUSD"]);
+      parseK("solana", ["SOLUSD"]);
+      parseK("xrp", ["XXRPZUSD", "XRPUSD"]);
+      parseK("ada", ["ADAUSD"]);
+      parseK("avax", ["AVAXUSD"]);
+      parseK("link", ["LINKUSD"]);
+      parseK("dogecoin", ["XDGUSD", "DOGEUSD"]);
     }
   } catch (err) {
-    console.warn("[MarketData] Erro no failover de câmbio:", err);
+    console.warn("[MarketData] Erro no failover de câmbio/cripto:", err);
   }
 
   return result;
@@ -506,8 +591,12 @@ export async function fetchFinnhubQuotesBatch(
   symbols: Array<{ id: string; symbol: string }>
 ): Promise<Record<string, FinnhubQuoteEntry>> {
   const result: Record<string, FinnhubQuoteEntry> = {};
+  if (Date.now() < finnhubCooldownUntil) return result;
+  if (isStaticDeployment()) {
+    finnhubCooldownUntil = Date.now() + 300000;
+    return result;
+  }
 
-  // Executa em grupos pequenos de 4 para respeitar rate-limits (60 chamadas/min)
   const chunkSize = 4;
   for (let i = 0; i < symbols.length; i += chunkSize) {
     const chunk = symbols.slice(i, i + chunkSize);
@@ -543,9 +632,10 @@ export interface FmpQuoteEntry {
 
 export async function fetchFmpQuote(symbol: string): Promise<FmpQuoteEntry | null> {
   const cleanSym = symbol.trim().toUpperCase();
+  if (Date.now() < fmpCooldownUntil) return null;
 
   // No browser, tenta proxy do servidor primeiro
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && !isStaticDeployment()) {
     const proxyData = await fetchWithTimeout<any>(`/api/fmp/quote?symbol=${encodeURIComponent(cleanSym)}`, {}, 3000);
     if (proxyData && typeof proxyData.price === "number" && proxyData.price > 0) {
       return {
@@ -567,6 +657,7 @@ export async function fetchFmpQuote(symbol: string): Promise<FmpQuoteEntry | nul
   const list = await fetchWithTimeout<any[]>(url, {}, 3500);
 
   if (!Array.isArray(list) || list.length === 0) {
+    fmpCooldownUntil = Date.now() + 300000;
     return null;
   }
 
@@ -593,34 +684,37 @@ export async function fetchFmpQuotesBatch(
   symbols: Array<{ id: string; symbol: string }>
 ): Promise<Record<string, FmpQuoteEntry>> {
   const result: Record<string, FmpQuoteEntry> = {};
+  if (Date.now() < fmpCooldownUntil) return result;
 
-  // O endpoint /quote aceita símbolos múltiplos separados por vírgula
   const symList = symbols.map((s) => s.symbol.toUpperCase()).join(",");
   const url = `${FMP_BASE_URL}/quote?symbol=${encodeURIComponent(symList)}&apikey=${FMP_API_KEY}`;
-  const list = await fetchWithTimeout<any[]>(url, {}, 4500);
+  const list = await fetchWithTimeout<any[]>(url, {}, 3500);
 
-  if (Array.isArray(list) && list.length > 0) {
-    const symMap = new Map<string, any>();
-    for (const item of list) {
-      if (item?.symbol) symMap.set(item.symbol.toUpperCase(), item);
-    }
+  if (!Array.isArray(list) || list.length === 0) {
+    fmpCooldownUntil = Date.now() + 300000;
+    return result;
+  }
 
-    for (const { id, symbol } of symbols) {
-      const item = symMap.get(symbol.toUpperCase());
-      if (item && typeof item.price === "number" && item.price > 0) {
-        result[id] = {
-          price: item.price,
-          change: item.change || 0,
-          changePercent: item.changePercentage || 0,
-          open: item.open || item.price,
-          high: item.dayHigh || item.price,
-          low: item.dayLow || item.price,
-          prevClose: item.previousClose || item.price,
-          volume: item.volume,
-          yearHigh: item.yearHigh,
-          yearLow: item.yearLow,
-        };
-      }
+  const symMap = new Map<string, any>();
+  for (const item of list) {
+    if (item?.symbol) symMap.set(item.symbol.toUpperCase(), item);
+  }
+
+  for (const { id, symbol } of symbols) {
+    const item = symMap.get(symbol.toUpperCase());
+    if (item && typeof item.price === "number" && item.price > 0) {
+      result[id] = {
+        price: item.price,
+        change: item.change || 0,
+        changePercent: item.changePercentage || 0,
+        open: item.open || item.price,
+        high: item.dayHigh || item.price,
+        low: item.dayLow || item.price,
+        prevClose: item.previousClose || item.price,
+        volume: item.volume,
+        yearHigh: item.yearHigh,
+        yearLow: item.yearLow,
+      };
     }
   }
 
@@ -778,7 +872,7 @@ export async function fetchCompleteLiveMarketData(
     }
   }
 
-  // Prepara as listas de alvos para cada uma das 4 APIs
+  // Prepara as listas de alvos para cada API (sem confundir índices com ETFs)
   const finnhubTargets = [
     { id: "aapl", symbol: "AAPL" },
     { id: "nvda", symbol: "NVDA" },
@@ -793,9 +887,6 @@ export async function fetchCompleteLiveMarketData(
     { id: "dis", symbol: "DIS" },
     { id: "jpm", symbol: "JPM" },
     { id: "wmt", symbol: "WMT" },
-    { id: "sp-500", symbol: "SPY" },
-    { id: "nasdaq", symbol: "QQQ" },
-    { id: "dow-jones", symbol: "DIA" },
   ];
 
   const fmpTargets = [
@@ -806,14 +897,14 @@ export async function fetchCompleteLiveMarketData(
     { id: "googl", symbol: "GOOGL" },
     { id: "tsla", symbol: "TSLA" },
     { id: "meta", symbol: "META" },
-    { id: "sp-500", symbol: "SPY" },
-    { id: "nasdaq", symbol: "QQQ" },
-    { id: "dow-jones", symbol: "DIA" },
   ];
 
   const yahooTargets = [
-    // Índices mundiais
+    // Índices mundiais & LatAm
     { id: "ibovespa", symbol: "^BVSP" },
+    { id: "ibrx-brasil", symbol: "^IBX50" },
+    { id: "igovernanca", symbol: "GOVE11.SA" },
+    { id: "sp-latin-america", symbol: "^MXX" },
     { id: "sp-500", symbol: "^GSPC" },
     { id: "nasdaq", symbol: "^IXIC" },
     { id: "dow-jones", symbol: "^DJI" },
@@ -822,8 +913,14 @@ export async function fetchCompleteLiveMarketData(
     { id: "dax", symbol: "^GDAXI" },
     { id: "ftse-100", symbol: "^FTSE" },
     { id: "cac-40", symbol: "^FCHI" },
+    { id: "ibex-35", symbol: "^IBEX" },
+    { id: "euro-stoxx-50", symbol: "^STOXX50E" },
     { id: "nikkei-225", symbol: "^N225" },
+    { id: "sse-composite", symbol: "000001.SS" },
     { id: "hang-seng", symbol: "^HSI" },
+    { id: "bse-sensex", symbol: "^BSESN" },
+    { id: "nifty-50", symbol: "^NSEI" },
+    { id: "kospi", symbol: "^KS11" },
     // Ações B3 principais
     { id: "petr4", symbol: "PETR4.SA" },
     { id: "vale3", symbol: "VALE3.SA" },
@@ -833,16 +930,18 @@ export async function fetchCompleteLiveMarketData(
     { id: "wege3", symbol: "WEGE3.SA" },
     { id: "b3sa3", symbol: "B3SA3.SA" },
     { id: "prio3", symbol: "PRIO3.SA" },
-    { id: "embra3", symbol: "EMBR3.SA" },
+    { id: "embra3", symbol: "EMBJ3.SA" },
     { id: "mglu3", symbol: "MGLU3.SA" },
     { id: "rent3", symbol: "RENT3.SA" },
     { id: "abev3", symbol: "ABEV3.SA" },
     { id: "suzb3", symbol: "SUZB3.SA" },
-    { id: "jbss3", symbol: "JBSS3.SA" },
+    { id: "jbss3", symbol: "JBSS32.SA" },
     { id: "totv3", symbol: "TOTS3.SA" },
-    { id: "azulp4", symbol: "AZUL4.SA" },
+    { id: "sula11", symbol: "EQTL3.SA" },
+    { id: "azulp4", symbol: "AZUL" },
+    { id: "cmin3", symbol: "CMIN3.SA" },
     { id: "csna3", symbol: "CSNA3.SA" },
-    { id: "crfb3", symbol: "CRFB3.SA" },
+    { id: "crfb3", symbol: "ASAI3.SA" },
     // Commodities
     { id: "petroleo-brent", symbol: "BZ=F" },
     { id: "petroleo-wti", symbol: "CL=F" },
@@ -861,32 +960,47 @@ export async function fetchCompleteLiveMarketData(
     { id: "bnb", symbol: "BNB-USD" },
     { id: "xrp", symbol: "XRP-USD" },
     { id: "dogecoin", symbol: "DOGE-USD" },
+    { id: "ada", symbol: "ADA-USD" },
+    { id: "avax", symbol: "AVAX-USD" },
+    { id: "link", symbol: "LINK-USD" },
   ];
 
-  // 2. Executa em paralelo as requisições para as 4 fontes e benchmarks
-  const [awesomeRes, finnhubRes, fmpRes, yahooRes, hgRes] = await Promise.allSettled([
-    fetchAwesomeApiQuotes(),
-    fetchFinnhubQuotesBatch(finnhubTargets),
-    fetchFmpQuotesBatch(fmpTargets),
-    fetchYahooQuotesBatch(yahooTargets),
-    fetchHGBrasilBenchmarks(),
-  ]);
-
-  const awesomeQuotes = awesomeRes.status === "fulfilled" ? awesomeRes.value : {};
-  const finnhubQuotes = finnhubRes.status === "fulfilled" ? finnhubRes.value : {};
-  const fmpQuotes = fmpRes.status === "fulfilled" ? fmpRes.value : {};
-  const yahooQuotes = yahooRes.status === "fulfilled" ? yahooRes.value : {};
-  const hgBenchmarks = hgRes.status === "fulfilled" ? hgRes.value : {};
-
-  // 3. Monta o dicionário unificado de cotações em tempo real
+  // 2. Se estamos em ambiente com servidor e serverQuotes veio populado, evitamos spam redundante
   const liveQuotes: Record<string, LiveQuotePayload> = {};
-
-  // Se o servidor retornou cotações completas, inicializa com elas
   if (serverQuotes) {
     Object.assign(liveQuotes, serverQuotes);
   }
 
-  // Itera por todos os ativos cadastrados e sobrepõe com as 4 APIs reais
+  // Em deploy estático (GitHub Pages) ou se serverQuotes falhou, consulta APIs diretas
+  const shouldFetchDirect = !serverQuotes || Object.keys(serverQuotes).length < 10;
+
+  let awesomeQuotes: Record<string, AwesomeApiQuoteEntry> = {};
+  let finnhubQuotes: Record<string, FinnhubQuoteEntry> = {};
+  let fmpQuotes: Record<string, FmpQuoteEntry> = {};
+  let yahooQuotes: Record<string, YahooQuoteEntry> = {};
+  let hgBenchmarks: Record<string, { price: number; changePercent: number }> = {};
+
+  if (shouldFetchDirect) {
+    const [awesomeRes, finnhubRes, fmpRes, yahooRes, hgRes] = await Promise.allSettled([
+      fetchAwesomeApiQuotes(),
+      fetchFinnhubQuotesBatch(finnhubTargets),
+      fetchFmpQuotesBatch(fmpTargets),
+      fetchYahooQuotesBatch(yahooTargets),
+      fetchHGBrasilBenchmarks(),
+    ]);
+
+    awesomeQuotes = awesomeRes.status === "fulfilled" ? awesomeRes.value : {};
+    finnhubQuotes = finnhubRes.status === "fulfilled" ? finnhubRes.value : {};
+    fmpQuotes = fmpRes.status === "fulfilled" ? fmpRes.value : {};
+    yahooQuotes = yahooRes.status === "fulfilled" ? yahooRes.value : {};
+    hgBenchmarks = hgRes.status === "fulfilled" ? hgRes.value : {};
+  } else {
+    // Ainda garante câmbio/cripto em tempo real no navegador caso necessário
+    const awesomeRes = await fetchAwesomeApiQuotes().catch(() => ({}));
+    awesomeQuotes = awesomeRes;
+  }
+
+  // 3. Itera por todos os ativos cadastrados e sobrepõe com as fontes em tempo real
   for (const [id, mapping] of Object.entries(ASSET_MAPPINGS)) {
     const existing = liveQuotes[id];
     let price: number | null = null;
@@ -901,7 +1015,7 @@ export async function fetchCompleteLiveMarketData(
     let sparkline: number[] = existing?.sparkline || [];
     let source: LiveQuotePayload["source"] = existing?.source || "cache";
 
-    // Prioridade 1: AwesomeAPI para moedas e câmbio
+    // Prioridade 1: Câmbio (AwesomeAPI / OpenER + Frankfurter)
     if (mapping.category === "Moedas" && awesomeQuotes[id]) {
       const a = awesomeQuotes[id];
       price = a.price;
@@ -913,7 +1027,19 @@ export async function fetchCompleteLiveMarketData(
       sparkline = [open, (open + price) / 2, price];
       source = "awesomeapi";
     }
-    // Prioridade 2: Yahoo Finance para ações da B3 e Índices Mundiais
+    // Prioridade 2: Criptomoedas via CoinGecko/Kraken/AwesomeAPI (24/7 CORS-safe)
+    else if (mapping.category === "Criptomoedas" && awesomeQuotes[id]) {
+      const a = awesomeQuotes[id];
+      price = a.price;
+      change = a.change;
+      changePercent = a.changePercent;
+      open = a.open;
+      high = a.high;
+      low = a.low;
+      sparkline = [open, (open + price) / 2, price];
+      source = "awesomeapi";
+    }
+    // Prioridade 3: Yahoo Finance para B3, Índices, Futuros & US
     else if (yahooQuotes[id]) {
       const y = yahooQuotes[id];
       price = y.price;
@@ -932,7 +1058,7 @@ export async function fetchCompleteLiveMarketData(
       }
       source = "yahoo";
     }
-    // Prioridade 3: Finnhub para Ações dos EUA e ETFs
+    // Prioridade 4: Finnhub para Ações dos EUA
     else if (finnhubQuotes[id]) {
       const f = finnhubQuotes[id];
       price = f.price;
@@ -944,7 +1070,7 @@ export async function fetchCompleteLiveMarketData(
       sparkline = [f.open, (f.open + f.price) / 2, f.price];
       source = "finnhub";
     }
-    // Prioridade 4: FMP para Wall Street
+    // Prioridade 5: FMP para Wall Street
     else if (fmpQuotes[id]) {
       const m = fmpQuotes[id];
       price = m.price;
@@ -961,19 +1087,7 @@ export async function fetchCompleteLiveMarketData(
       sparkline = [m.open, (m.open + m.price) / 2, m.price];
       source = "fmp";
     }
-    // Criptomoedas em Reais via AwesomeAPI
-    else if (mapping.category === "Criptomoedas" && awesomeQuotes[id]) {
-      const a = awesomeQuotes[id];
-      price = a.price;
-      change = a.change;
-      changePercent = a.changePercent;
-      open = a.open;
-      high = a.high;
-      low = a.low;
-      sparkline = [open, (open + price) / 2, price];
-      source = "awesomeapi";
-    }
-    // HG Brasil Benchmarks (Ibovespa em tempo real oficial, Dow Jones, Nasdaq, etc.)
+    // HG Brasil Benchmarks
     else if (hgBenchmarks[id] && hgBenchmarks[id].price > 0) {
       const h = hgBenchmarks[id];
       price = h.price;
@@ -987,22 +1101,23 @@ export async function fetchCompleteLiveMarketData(
     }
 
     if (price !== null && price > 0) {
+      const decimals = price < 10 ? 4 : 2;
       liveQuotes[id] = {
         id,
         ticker: mapping.ticker,
         name: mapping.name,
-        price,
-        change: Number(change.toFixed(2)),
+        price: Number(price.toFixed(decimals)),
+        change: Number(change.toFixed(decimals)),
         changePercent: Number(changePercent.toFixed(2)),
         currency: mapping.currency,
         exchange: mapping.exchange,
         category: mapping.category,
-        sparkline: sparkline.length >= 2 ? sparkline : [price * 0.995, price],
+        sparkline: sparkline.length >= 2 ? sparkline.map((v) => Number(v.toFixed(decimals))) : [price * 0.995, price],
         high52w,
         low52w,
-        open,
-        high,
-        low,
+        open: open !== undefined ? Number(open.toFixed(decimals)) : undefined,
+        high: high !== undefined ? Number(high.toFixed(decimals)) : undefined,
+        low: low !== undefined ? Number(low.toFixed(decimals)) : undefined,
         volume,
         source,
         lastUpdated: now,

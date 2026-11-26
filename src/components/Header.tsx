@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Asset } from "../types/finance";
 import { BrandLogo } from "./BrandLogo";
+import { getCurrentUsdBrlRate } from "../utils/currencyConversion";
 import {
   Search,
   Menu,
@@ -149,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="text-[#8b949e] font-semibold text-[11px]">USD/BRL</span>
               <span className="text-[#e6edf3] font-mono text-[11px]">
-                R$ {usdBrl ? usdBrl.price.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : "5,4397"}
+                R$ {usdBrl ? usdBrl.price.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : "5,7271"}
               </span>
               <span
                 className={`font-mono text-[11px] font-semibold ${
@@ -169,10 +170,10 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="text-[#8b949e] font-semibold text-[11px]">BTC</span>
               <span className="text-[#e6edf3] font-mono text-[11px]">
-                US$ {btc ? btc.price.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "77.891"}
+                US$ {btc ? btc.price.toLocaleString("en-US", { maximumFractionDigits: 0 }) : "60,355"}
               </span>
               <span className="text-[#58a6ff] font-mono text-[10px] font-semibold">
-                (R$ {btc ? (btc.price * (usdBrl?.price || 5.4397)).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) : "423.706"})
+                (R$ {btc ? (btc.price * (usdBrl?.price || getCurrentUsdBrlRate())).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) : "345.771"})
               </span>
               <span
                 className={`font-mono text-[11px] font-semibold ${
@@ -192,10 +193,10 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <span className="text-[#8b949e] font-semibold text-[11px]">PETR4</span>
               <span className="text-[#e6edf3] font-mono text-[11px]">
-                R$ {petr ? petr.price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "52,71"}
+                R$ {petr ? petr.price.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "42,97"}
               </span>
               <span className="text-[#58a6ff] font-mono text-[10px] font-semibold">
-                (US$ {petr ? (petr.price / (usdBrl?.price || 5.4397)).toFixed(2) : "9,69"})
+                (US$ {petr ? (petr.price / (usdBrl?.price || getCurrentUsdBrlRate())).toFixed(2) : "7.50"})
               </span>
               <span
                 className={`font-mono text-[11px] font-semibold ${

@@ -51,7 +51,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
       ticker: "PETR4",
       name: "Petrobras PN",
       category: "América Latina",
-      basePrice: 47.99,
+      basePrice: 42.97,
       thresholdPercent: 2.0,
       direction: "any",
       enabled: true,
@@ -62,7 +62,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
       ticker: "USD/BRL",
       name: "Dólar Comercial",
       category: "Câmbio",
-      basePrice: 5.18,
+      basePrice: 5.7271,
       thresholdPercent: 1.0,
       direction: "any",
       enabled: true,
@@ -73,7 +73,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
       ticker: "IBOV",
       name: "Índice Bovespa",
       category: "América Latina",
-      basePrice: 167921.8,
+      basePrice: 173270.86,
       thresholdPercent: 1.5,
       direction: "any",
       enabled: true,
@@ -84,7 +84,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
       ticker: "BTC",
       name: "Bitcoin",
       category: "Criptoativos",
-      basePrice: 83430,
+      basePrice: 60355,
       thresholdPercent: 3.0,
       direction: "any",
       enabled: true,
@@ -405,7 +405,7 @@ class NotificationService {
 
     // Market / Central Banks
     return this.sendNotification("🏛️ DinhEuro • Decisão de Política Monetária", {
-      body: "COPOM / SELIC: Banco Central do Brasil anuncia manutenção da taxa Selic em 10,75% a.a. com comunicado favorável.",
+      body: "COPOM / SELIC: Banco Central do Brasil anuncia taxa Selic em 13,75% a.a. com comunicado atento à inflação.",
       tag: "test-macro-alert",
       data: { url: "/?tab=América+Latina" },
       actions: [

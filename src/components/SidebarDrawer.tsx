@@ -112,15 +112,26 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
     const ethAsset = liveAssets.find((a) => a.id === "eth-brl" || a.id === "ether" || a.ticker === "ETH");
     const solAsset = liveAssets.find((a) => a.id === "solana" || a.ticker === "SOL");
 
+    const usdRate = usdBrlAsset?.price || baseRates.USD || 5.7271;
+    const btcBrl = btcAsset?.price
+      ? (btcAsset.currency === "BRL" ? btcAsset.price : btcAsset.price * usdRate)
+      : baseRates.BTC;
+    const ethBrl = ethAsset?.price
+      ? (ethAsset.currency === "BRL" ? ethAsset.price : ethAsset.price * usdRate)
+      : baseRates.ETH;
+    const solBrl = solAsset?.price
+      ? (solAsset.currency === "BRL" ? solAsset.price : solAsset.price * usdRate)
+      : baseRates.SOL;
+
     return {
       BRL: 1.0,
-      USD: usdBrlAsset?.price || baseRates.USD || 5.4117,
-      EUR: eurBrlAsset?.price || baseRates.EUR || 6.0354,
-      GBP: gbpBrlAsset?.price || baseRates.GBP || 7.2145,
-      JPY: jpyBrlAsset?.price || baseRates.JPY || 0.0349,
-      BTC: (btcAsset?.price && btcAsset.price > 10000 ? btcAsset.price : baseRates.BTC) || 548200,
-      ETH: (ethAsset?.price && ethAsset.price > 1000 ? ethAsset.price : baseRates.ETH) || 17180,
-      SOL: (solAsset?.price && solAsset.price > 50 ? solAsset.price * (usdBrlAsset?.price || baseRates.USD || 5.4117) : baseRates.SOL) || 820,
+      USD: usdRate,
+      EUR: eurBrlAsset?.price || baseRates.EUR || 6.2842,
+      GBP: gbpBrlAsset?.price || baseRates.GBP || 7.5062,
+      JPY: jpyBrlAsset?.price || baseRates.JPY || 0.0358,
+      BTC: btcBrl || 345771,
+      ETH: ethBrl || 9648,
+      SOL: solBrl || 404,
     };
   }, [unifiedQuotes, liveAssets]);
 
@@ -512,15 +523,15 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 </div>
                 <div className="flex justify-between font-mono">
                   <span>1 USD =</span>
-                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.USD || 5.4397).toFixed(4)}</span>
+                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.USD || 5.7271).toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between font-mono">
                   <span>1 EUR =</span>
-                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.EUR || 6.0679).toFixed(4)}</span>
+                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.EUR || 6.2842).toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between font-mono">
                   <span>1 BTC =</span>
-                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.BTC || 448550).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}</span>
+                  <span className="text-[#e6edf3]">R$ {(liveRatesToBRL.BTC || 345771).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}</span>
                 </div>
               </div>
             </div>

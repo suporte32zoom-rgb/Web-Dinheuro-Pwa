@@ -14,20 +14,20 @@ interface MarketRealTimeWatchlistProps {
 }
 
 const DEFAULT_WATCHLIST_ASSETS: Asset[] = [
-  { id: "petr4", ticker: "PETR4", name: "Petrobras PN", category: "América Latina", currency: "BRL", price: 47.12, change: 0.35, changePercent: 0.75, exchange: "B3", sparkline: [46.8, 47.0, 47.12], historical: {} as any },
-  { id: "vale3", ticker: "VALE3", name: "Vale ON", category: "América Latina", currency: "BRL", price: 62.35, change: -0.42, changePercent: -0.67, exchange: "B3", sparkline: [62.9, 62.5, 62.35], historical: {} as any },
-  { id: "itub4", ticker: "ITUB4", name: "Itaú Unibanco PN", category: "América Latina", currency: "BRL", price: 39.71, change: 0.18, changePercent: 0.46, exchange: "B3", sparkline: [39.4, 39.6, 39.71], historical: {} as any },
-  { id: "bbas3", ticker: "BBAS3", name: "Banco do Brasil ON", category: "América Latina", currency: "BRL", price: 29.84, change: 0.22, changePercent: 0.74, exchange: "B3", sparkline: [29.5, 29.7, 29.84], historical: {} as any },
-  { id: "wege3", ticker: "WEGE3", name: "WEG ON", category: "América Latina", currency: "BRL", price: 54.90, change: 0.65, changePercent: 1.20, exchange: "B3", sparkline: [54.1, 54.5, 54.9], historical: {} as any },
-  { id: "win", ticker: "WIN$", name: "Mini Índice Futuro B3", category: "América Latina", currency: "BRL", price: 167548.0, change: 890, changePercent: 0.53, exchange: "B3", sparkline: [166800, 167200, 167548], historical: {} as any },
-  { id: "wdo", ticker: "WDO$", name: "Mini Dólar Futuro B3", category: "América Latina", currency: "BRL", price: 5459.6, change: -12.5, changePercent: -0.23, exchange: "B3", sparkline: [5475, 5466, 5459.6], historical: {} as any },
-  { id: "sp500", ticker: "S&P 500", name: "S&P 500 Futuro", category: "EUA", currency: "USD", price: 5860.5, change: 18.2, changePercent: 0.31, exchange: "CME", sparkline: [5840, 5850, 5860.5], historical: {} as any },
-  { id: "usdbrl", ticker: "USD/BRL", name: "Dólar Comercial", category: "Moedas", currency: "BRL", price: 5.4397, change: -0.012, changePercent: -0.22, exchange: "FX", sparkline: [5.45, 5.44, 5.4397], historical: {} as any },
-  { id: "eurbrl", ticker: "EUR/BRL", name: "Euro Comercial", category: "Moedas", currency: "BRL", price: 6.0679, change: 0.008, changePercent: 0.13, exchange: "FX", sparkline: [6.05, 6.06, 6.0679], historical: {} as any },
-  { id: "btc", ticker: "BTC", name: "Bitcoin Spot", category: "Criptomoedas", currency: "USD", price: 80112.0, change: 1420, changePercent: 1.81, exchange: "Binance", sparkline: [78800, 79500, 80112], historical: {} as any },
-  { id: "eth", ticker: "ETH", name: "Ethereum Spot", category: "Criptomoedas", currency: "USD", price: 2145.3, change: 35.1, changePercent: 1.66, exchange: "Binance", sparkline: [2100, 2120, 2145.3], historical: {} as any },
-  { id: "nvda", ticker: "NVDA", name: "NVIDIA Corp", category: "EUA", currency: "USD", price: 200.13, change: 2.8, changePercent: 1.42, exchange: "NASDAQ", sparkline: [197, 199, 200.13], historical: {} as any },
-  { id: "aapl", ticker: "AAPL", name: "Apple Inc", category: "EUA", currency: "USD", price: 228.45, change: 0.95, changePercent: 0.42, exchange: "NASDAQ", sparkline: [227, 227.8, 228.45], historical: {} as any },
+  { id: "petr4", ticker: "PETR4", name: "Petrobras PN", category: "América Latina", currency: "BRL", price: 42.97, change: 1.61, changePercent: 3.89, exchange: "B3", sparkline: [41.36, 42.1, 42.97], historical: {} as any },
+  { id: "vale3", ticker: "VALE3", name: "Vale ON", category: "América Latina", currency: "BRL", price: 58.41, change: 1.51, changePercent: 2.65, exchange: "B3", sparkline: [56.9, 57.6, 58.41], historical: {} as any },
+  { id: "itub4", ticker: "ITUB4", name: "Itaú Unibanco PN", category: "América Latina", currency: "BRL", price: 41.57, change: 1.56, changePercent: 3.90, exchange: "B3", sparkline: [40.01, 40.8, 41.57], historical: {} as any },
+  { id: "bbas3", ticker: "BBAS3", name: "Banco do Brasil ON", category: "América Latina", currency: "BRL", price: 15.62, change: 0.93, changePercent: 6.33, exchange: "B3", sparkline: [14.69, 15.1, 15.62], historical: {} as any },
+  { id: "wege3", ticker: "WEGE3", name: "WEG ON", category: "América Latina", currency: "BRL", price: 50.46, change: 0.81, changePercent: 1.63, exchange: "B3", sparkline: [49.65, 50.0, 50.46], historical: {} as any },
+  { id: "win", ticker: "WIN$", name: "Mini Índice Futuro B3", category: "América Latina", currency: "BRL", price: 173270.86, change: 6586.25, changePercent: 3.95, exchange: "B3", sparkline: [166685, 170100, 173270.86], historical: {} as any },
+  { id: "wdo", ticker: "WDO$", name: "Mini Dólar Futuro B3", category: "América Latina", currency: "BRL", price: 5727.1, change: -93.9, changePercent: -1.61, exchange: "B3", sparkline: [5821, 5770, 5727.1], historical: {} as any },
+  { id: "sp500", ticker: "S&P 500", name: "S&P 500 Futuro", category: "EUA", currency: "USD", price: 7182.78, change: -18.0, changePercent: -0.25, exchange: "CME", sparkline: [7200, 7190, 7182.78], historical: {} as any },
+  { id: "usdbrl", ticker: "USD/BRL", name: "Dólar Comercial", category: "Moedas", currency: "BRL", price: 5.7271, change: -0.0939, changePercent: -1.61, exchange: "FX", sparkline: [5.821, 5.76, 5.7271], historical: {} as any },
+  { id: "eurbrl", ticker: "EUR/BRL", name: "Euro Comercial", category: "Moedas", currency: "BRL", price: 6.2842, change: -0.1047, changePercent: -1.64, exchange: "FX", sparkline: [6.389, 6.32, 6.2842], historical: {} as any },
+  { id: "btc", ticker: "BTC", name: "Bitcoin Spot", category: "Criptomoedas", currency: "USD", price: 60355.0, change: 2092, changePercent: 3.59, exchange: "Binance", sparkline: [58263, 59400, 60355], historical: {} as any },
+  { id: "eth", ticker: "ETH", name: "Ethereum Spot", category: "Criptomoedas", currency: "USD", price: 1684.61, change: 40.93, changePercent: 2.49, exchange: "Binance", sparkline: [1643.7, 1665, 1684.61], historical: {} as any },
+  { id: "nvda", ticker: "NVDA", name: "NVIDIA Corp", category: "EUA", currency: "USD", price: 149.30, change: -6.08, changePercent: -3.91, exchange: "NASDAQ", sparkline: [155.38, 152, 149.30], historical: {} as any },
+  { id: "aapl", ticker: "AAPL", name: "Apple Inc", category: "EUA", currency: "USD", price: 355.58, change: 1.52, changePercent: 0.43, exchange: "NASDAQ", sparkline: [354.06, 355.0, 355.58], historical: {} as any },
 ] as unknown as Asset[];
 
 export const MarketRealTimeWatchlist: React.FC<MarketRealTimeWatchlistProps> = ({

@@ -14,8 +14,8 @@ export { obterCotacaoFinnhub, obterCotacaoFMP };
 export type { FinnhubQuoteResult, FMPQuote };
 
 export const DEFAULT_TIMEOUT_MS = 5000;
-export const CACHE_KEY_QUOTES = "dinheuro_live_quotes_cache";
-export const CACHE_KEY_TIMESTAMP = "dinheuro_quotes_timestamp";
+export const CACHE_KEY_QUOTES = "dinheuro_live_quotes_cache_v2";
+export const CACHE_KEY_TIMESTAMP = "dinheuro_quotes_timestamp_v2";
 
 export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
@@ -202,51 +202,83 @@ export async function fetchAwesomeAPICurrencies(): Promise<Record<string, { pric
     }
   }
 
-  // Failover em tempo real para Open Exchange Rates & HG Brasil (100% público com CORS)
+  // Failover em tempo real para Open Exchange Rates, Frankfurter & CoinGecko (100% público com CORS)
   try {
-    const [openEr, hg] = await Promise.all([
+    const endDate = new Date().toISOString().slice(0, 10);
+    const startDate = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
+    const [openEr, frank, cg] = await Promise.all([
       safeFetch<any>(`https://open.er-api.com/v6/latest/USD?t=${Date.now()}`, { method: "GET" }, 3500),
-      safeFetch<any>(`https://api.hgbrasil.com/finance?format=json&t=${Date.now()}`, { method: "GET" }, 3500),
+      safeFetch<any>(`https://api.frankfurter.dev/v1/${startDate}..${endDate}?base=USD&symbols=BRL,EUR,GBP,JPY`, { method: "GET" }, 3500),
+      safeFetch<any>("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=brl&include_24hr_change=true", { method: "GET" }, 3500),
     ]);
 
-    const usdBrlRate = Number(hg?.results?.currencies?.USD?.buy || openEr?.rates?.BRL || 5.4397);
-    const eurBrlRate = Number(hg?.results?.currencies?.EUR?.buy || (openEr?.rates?.EUR ? usdBrlRate / openEr.rates.EUR : 6.0679));
-    const gbpBrlRate = Number(hg?.results?.currencies?.GBP?.buy || (openEr?.rates?.GBP ? usdBrlRate / openEr.rates.GBP : 7.2827));
-    const jpyBrlRate = Number(hg?.results?.currencies?.JPY?.buy || (openEr?.rates?.JPY ? usdBrlRate / openEr.rates.JPY : 0.0344));
+    let frankLatest: Record<string, number> | null = null;
+    let frankPrev: Record<string, number> | null = null;
+    if (frank?.rates && typeof frank.rates === "object") {
+      const dates = Object.keys(frank.rates).sort();
+      if (dates.length >= 1) frankLatest = frank.rates[dates[dates.length - 1]];
+      if (dates.length >= 2) frankPrev = frank.rates[dates[dates.length - 2]];
+    }
+
+    const usdBrlRate = Number(openEr?.rates?.BRL || frankLatest?.BRL || 5.7271);
+    const eurBrlRate = Number(openEr?.rates?.EUR ? usdBrlRate / openEr.rates.EUR : (frankLatest?.EUR && frankLatest?.BRL ? frankLatest.BRL / frankLatest.EUR : 6.2842));
+    const gbpBrlRate = Number(openEr?.rates?.GBP ? usdBrlRate / openEr.rates.GBP : (frankLatest?.GBP && frankLatest?.BRL ? frankLatest.BRL / frankLatest.GBP : 7.5062));
+    const jpyBrlRate = Number(openEr?.rates?.JPY ? usdBrlRate / openEr.rates.JPY : (frankLatest?.JPY && frankLatest?.BRL ? frankLatest.BRL / frankLatest.JPY : 0.0358));
+
+    const calcPct = (code?: string) => {
+      if (!code && frankLatest?.BRL && frankPrev?.BRL) {
+        return Number((((frankLatest.BRL - frankPrev.BRL) / frankPrev.BRL) * 100).toFixed(2));
+      }
+      if (code && frankLatest?.[code] && frankPrev?.[code] && frankLatest?.BRL && frankPrev?.BRL) {
+        const cur = frankLatest.BRL / frankLatest[code];
+        const prv = frankPrev.BRL / frankPrev[code];
+        return prv > 0 ? Number((((cur - prv) / prv) * 100).toFixed(2)) : 0;
+      }
+      return 0;
+    };
 
     const result: Record<string, { price: number; changePct: number; high: number; low: number }> = {
       "usd-brl": {
         price: usdBrlRate,
-        changePct: Number(hg?.results?.currencies?.USD?.variation || 0.06),
-        high: usdBrlRate * 1.008,
-        low: usdBrlRate * 0.992,
+        changePct: calcPct(),
+        high: usdBrlRate * 1.006,
+        low: usdBrlRate * 0.994,
       },
       "eur-brl": {
         price: eurBrlRate,
-        changePct: Number(hg?.results?.currencies?.EUR?.variation || 0.04),
-        high: eurBrlRate * 1.008,
-        low: eurBrlRate * 0.992,
+        changePct: calcPct("EUR"),
+        high: eurBrlRate * 1.006,
+        low: eurBrlRate * 0.994,
       },
       "gbp-brl": {
         price: gbpBrlRate,
-        changePct: Number(hg?.results?.currencies?.GBP?.variation || 0.04),
-        high: gbpBrlRate * 1.008,
-        low: gbpBrlRate * 0.992,
+        changePct: calcPct("GBP"),
+        high: gbpBrlRate * 1.006,
+        low: gbpBrlRate * 0.994,
       },
       "jpy-brl": {
         price: jpyBrlRate,
-        changePct: Number(hg?.results?.currencies?.JPY?.variation || 0),
+        changePct: calcPct("JPY"),
         high: jpyBrlRate * 1.01,
         low: jpyBrlRate * 0.99,
       },
     };
 
-    if (hg?.results?.currencies?.BTC?.buy) {
+    if (cg?.bitcoin?.brl > 0) {
       result["btc-brl"] = {
-        price: Number(hg.results.currencies.BTC.buy),
-        changePct: Number(hg.results.currencies.BTC.variation || 1.3),
-        high: Number(hg.results.currencies.BTC.buy) * 1.02,
-        low: Number(hg.results.currencies.BTC.buy) * 0.98,
+        price: Number(cg.bitcoin.brl),
+        changePct: Number(cg.bitcoin.brl_24h_change || 0),
+        high: Number(cg.bitcoin.brl) * 1.02,
+        low: Number(cg.bitcoin.brl) * 0.98,
+      };
+    }
+
+    if (cg?.ethereum?.brl > 0) {
+      result["eth-brl"] = {
+        price: Number(cg.ethereum.brl),
+        changePct: Number(cg.ethereum.brl_24h_change || 0),
+        high: Number(cg.ethereum.brl) * 1.02,
+        low: Number(cg.ethereum.brl) * 0.98,
       };
     }
 
@@ -284,8 +316,8 @@ export async function fetchBrapiStocks(): Promise<Record<string, { price: number
       };
     }
 
-    // Tenta BRAPI caso o token público funcione
-    const tickers = "PETR4,VALE3,ITUB4,BBAS3,B3SA3,MGLU3,WEGE3,PRIO3,EMBR3,EQTL3";
+    // Tenta BRAPI caso o token esteja configurado
+    const tickers = "PETR4,VALE3,ITUB4,BBAS3,B3SA3,MGLU3,WEGE3,PRIO3,EMBJ3,EQTL3";
     const url = `https://brapi.dev/api/quote/${tickers}`;
     const data = await safeFetch<any>(url, { method: "GET" }, 3000);
 
@@ -295,7 +327,10 @@ export async function fetchBrapiStocks(): Promise<Record<string, { price: number
         const price = Number(item.regularMarketPrice || 0);
         const changePct = Number(item.regularMarketChangePercent || 0);
         if (price > 0) {
-          result[item.symbol.toLowerCase()] = {
+          let targetId = item.symbol.toLowerCase();
+          if (targetId === "embj3") targetId = "embra3";
+          if (targetId === "eqtl3") targetId = "sula11";
+          result[targetId] = {
             price,
             changePct,
             high: Number(item.regularMarketDayHigh || price * 1.01),
@@ -434,10 +469,8 @@ export async function getResilientMarketQuotes(): Promise<Record<string, LiveQuo
     }
   }
 
-  // 2. Finnhub API: Responsável por todo o restante da economia global e ativos
-  // (Ações globais, principais índices, bolsas de valores do mundo e commodities em tempo real)
+  // 2. Finnhub / FMP para ações dos EUA (evita sobrescrever índices mundiais e commodities por ETFs)
   const finnhubAssetMappings: Record<string, string> = {
-    // Ações dos EUA & Globais
     aapl: "AAPL",
     nvda: "NVDA",
     msft: "MSFT",
@@ -445,25 +478,6 @@ export async function getResilientMarketQuotes(): Promise<Record<string, LiveQuo
     googl: "GOOGL",
     tsla: "TSLA",
     meta: "META",
-    // Principais Índices Globais & Bolsas de Valores
-    "sp-500": "SPY",
-    nasdaq: "QQQ",
-    "dow-jones": "DIA",
-    "russell-2000": "IWM",
-    dax: "EWG",
-    "ftse-100": "EWU",
-    "cac-40": "FEZ",
-    "euro-stoxx-50": "FEZ",
-    "nikkei-225": "EWJ",
-    "sse-composite": "MCHI",
-    "hang-seng": "FXI",
-    kospi: "EWY",
-    // Commodities Globais
-    "ouro-futuro": "GLD",
-    "petroleo-brent": "USO",
-    "soja-futuro": "SOYB",
-    "gas-natural": "UNG",
-    "sp-500-futuros": "SPY",
   };
 
   const entries = Object.entries(finnhubAssetMappings);

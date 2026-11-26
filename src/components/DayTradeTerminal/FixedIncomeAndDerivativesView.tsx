@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { formatAssetDisplayPrice } from "../../utils/formatters";
 import {
   Percent,
@@ -20,6 +20,21 @@ export const FixedIncomeAndDerivativesView: React.FC<FixedIncomeAndDerivativesVi
   onSelectDerivative,
 }) => {
   const [selectedSubTab, setSelectedSubTab] = useState<"di" | "tesouro" | "futuros" | "opcoes">("di");
+  const [selicMeta, setSelicMeta] = useState<string>("13,75");
+
+  useEffect(() => {
+    fetch("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0 && data[0]?.valor) {
+          const parsed = Number(data[0].valor);
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            setSelicMeta(parsed.toFixed(2).replace(".", ","));
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // DI Futures Curve Data
   const diContracts = [
@@ -43,21 +58,21 @@ export const FixedIncomeAndDerivativesView: React.FC<FixedIncomeAndDerivativesVi
 
   // Futures Contracts (Agro & Financial)
   const futuresContracts = [
-    { ticker: "WIN$ (Mini Índice)", name: "Mini Contrato Futuro de Ibovespa", points: "167.548 pts", margin: "R$ 100,00", tick: "5 pts (R$ 1,00)" },
-    { ticker: "WDO$ (Mini Dólar)", name: "Mini Contrato de Dólar Comercial", points: "5.459,60 pts", margin: "R$ 150,00", tick: "0,5 pt (R$ 5,00)" },
+    { ticker: "WIN$ (Mini Índice)", name: "Mini Contrato Futuro de Ibovespa", points: "173.271 pts", margin: "R$ 100,00", tick: "5 pts (R$ 1,00)" },
+    { ticker: "WDO$ (Mini Dólar)", name: "Mini Contrato de Dólar Comercial", points: "5.727,10 pts", margin: "R$ 150,00", tick: "0,5 pt (R$ 5,00)" },
     { ticker: "CCM (Milho Futuro)", name: "Contrato Futuro de Milho em Grão B3", points: "R$ 72,40 / saca", margin: "R$ 1.200,00", tick: "R$ 0,01" },
     { ticker: "BGI (Boi Gordo)", name: "Contrato Futuro de Boi Gordo B3", points: "R$ 315,50 / arroba", margin: "R$ 1.800,00", tick: "R$ 0,05" },
-    { ticker: "ES=F (S&P 500 Futuro)", name: "E-mini S&P 500 CME Group", points: "7.705,00 pts", margin: "US$ 1.250,00", tick: "0,25 pt" },
-    { ticker: "CL=F (Petróleo WTI)", name: "Petróleo Leve Futuro NYMEX", points: "US$ 88,74 / barril", margin: "US$ 1.800,00", tick: "US$ 0,01" },
+    { ticker: "ES=F (S&P 500 Futuro)", name: "E-mini S&P 500 CME Group", points: "7.248,25 pts", margin: "US$ 1.250,00", tick: "0,25 pt" },
+    { ticker: "CL=F (Petróleo WTI)", name: "Petróleo Leve Futuro NYMEX", points: "US$ 84,94 / barril", margin: "US$ 1.800,00", tick: "US$ 0,01" },
   ];
 
   // Liquid Stock Options (Calls & Puts)
   const liquidOptions = [
-    { ticker: "PETRK470", underlying: "PETR4", type: "CALL", strike: 47.00, price: 1.45, change: 8.2, iv: "32,4%", delta: "0.58" },
-    { ticker: "PETRW470", underlying: "PETR4", type: "PUT", strike: 47.00, price: 1.10, change: -11.5, iv: "31,8%", delta: "-0.42" },
-    { ticker: "VALEK620", underlying: "VALE3", type: "CALL", strike: 62.00, price: 1.82, change: 4.5, iv: "28,6%", delta: "0.52" },
-    { ticker: "VALEW620", underlying: "VALE3", type: "PUT", strike: 62.00, price: 1.35, change: -6.2, iv: "29,1%", delta: "-0.48" },
-    { ticker: "ITUBK390", underlying: "ITUB4", type: "CALL", strike: 39.00, price: 1.15, change: 2.1, iv: "22,5%", delta: "0.61" },
+    { ticker: "PETRK430", underlying: "PETR4", type: "CALL", strike: 43.00, price: 1.45, change: 8.2, iv: "32,4%", delta: "0.58" },
+    { ticker: "PETRW430", underlying: "PETR4", type: "PUT", strike: 43.00, price: 1.10, change: -11.5, iv: "31,8%", delta: "-0.42" },
+    { ticker: "VALEK580", underlying: "VALE3", type: "CALL", strike: 58.00, price: 1.82, change: 4.5, iv: "28,6%", delta: "0.52" },
+    { ticker: "VALEW580", underlying: "VALE3", type: "PUT", strike: 58.00, price: 1.35, change: -6.2, iv: "29,1%", delta: "-0.48" },
+    { ticker: "ITUBK410", underlying: "ITUB4", type: "CALL", strike: 41.00, price: 1.15, change: 2.1, iv: "22,5%", delta: "0.61" },
     { ticker: "BBDCK150", underlying: "BBDC4", type: "CALL", strike: 15.00, price: 0.65, change: 6.8, iv: "26,4%", delta: "0.55" },
   ];
 
@@ -142,7 +157,7 @@ export const FixedIncomeAndDerivativesView: React.FC<FixedIncomeAndDerivativesVi
               <p className="text-xs text-[#8b949e]">Taxas negociadas para hedge de inflação e títulos prefixados</p>
             </div>
             <span className="text-xs font-mono text-[#00c853] bg-[#00c853]/10 px-2 py-0.5 rounded border border-[#00c853]/30">
-              Taxa Selic Meta: 14,25% a.a.
+              Taxa Selic Meta: {selicMeta}% a.a.
             </span>
           </div>
 

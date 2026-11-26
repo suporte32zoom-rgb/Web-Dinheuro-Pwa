@@ -747,7 +747,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                       <span>Decisão Copom</span>
                     </div>
                     <div className="text-[11px] text-[#8b949e] mt-1">
-                      Bacen anuncia manutenção da Selic a 10,75%
+                      Bacen mantém Selic vigente em 13,75% a.a.
                     </div>
                   </button>
                 </div>

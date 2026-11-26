@@ -19,11 +19,11 @@ export interface ExchangeRates {
   lastUpdated: number;
 }
 
-// Taxas cambiais padrão dinamicamente atualizadas via WebSocket, AwesomeAPI, Finnhub ou HG Brasil
+// Taxas cambiais padrão dinamicamente atualizadas via WebSocket, AwesomeAPI, OpenER, Frankfurter ou Yahoo
 let currentRates: ExchangeRates = {
-  usdBrl: 5.4397,
-  eurBrl: 6.0679,
-  gbpBrl: 7.2827,
+  usdBrl: 5.7271,
+  eurBrl: 6.2842,
+  gbpBrl: 7.5062,
   lastUpdated: Date.now(),
 };
 
@@ -58,14 +58,14 @@ export function setGlobalExchangeRates(newRates: Partial<ExchangeRates>): void {
  * Obtém a taxa USD/BRL atual em tempo real
  */
 export function getCurrentUsdBrlRate(): number {
-  return currentRates.usdBrl > 0 ? currentRates.usdBrl : 5.4397;
+  return currentRates.usdBrl > 0 ? currentRates.usdBrl : 5.7271;
 }
 
 /**
  * Obtém a taxa EUR/BRL atual em tempo real
  */
 export function getCurrentEurBrlRate(): number {
-  return currentRates.eurBrl > 0 ? currentRates.eurBrl : 6.0679;
+  return currentRates.eurBrl > 0 ? currentRates.eurBrl : 6.2842;
 }
 
 /**
@@ -126,7 +126,7 @@ export function computeDualCurrency(
     cleanCurrency === "BRL" ||
     cleanCurrency === "R$"
   ) {
-    const convertedUsd = usdBrl > 0 ? price / usdBrl : price / 5.4397;
+    const convertedUsd = usdBrl > 0 ? price / usdBrl : price / 5.7271;
     return {
       originalFormatted: formatAssetDisplayPrice(price, "BRL"),
       originalCurrency: "BRL",
@@ -141,7 +141,7 @@ export function computeDualCurrency(
 
   // Caso: Índices cotados em Pontos (ex: IBOVESPA, WIN$)
   if (cleanCurrency === "PTS" || cleanCurrency === "PONTOS") {
-    const convertedUsd = usdBrl > 0 ? price / usdBrl : price / 5.4397;
+    const convertedUsd = usdBrl > 0 ? price / usdBrl : price / 5.7271;
     return {
       originalFormatted: `${price.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} pts`,
       originalCurrency: "PTS",
